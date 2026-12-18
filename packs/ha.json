@@ -1,0 +1,312 @@
+{
+  "pack_meta": {
+    "id": "ha-NG",
+    "language": "Hausa",
+    "version": "0.1.0",
+    "region_focus": "Katsina / Northern Nigeria",
+    "default_confirmation_prompt": "Ban gane sosai ba. Kana nufin: {label}?",
+    "default_retry_prompt": "Yi hakuri, ban gane ba. Sake faɗa."
+  },
+  "commands": [
+    {
+      "id": "app.open_blender",
+      "category": "navigation",
+      "label_ha": "Buɗe Blender",
+      "phrases": [
+        "buɗe blender",
+        "tada blender",
+        "fara blender",
+        "open blender"
+      ],
+      "action": { "type": "launch_app", "target": "blender" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Blender.",
+      "reply_audio": "audio/ha/open_blender.wav"
+    },
+    {
+      "id": "app.open_lesson",
+      "category": "navigation",
+      "label_ha": "Buɗe darasi",
+      "phrases": [
+        "buɗe darasi",
+        "buɗe lesson",
+        "fara darasi",
+        "duba darasi"
+      ],
+      "action": { "type": "open_url", "target": "lesson_home" },
+      "confirm_required": false,
+      "reply_ha": "Ana buɗe darasin yanzu.",
+      "reply_audio": "audio/ha/open_lesson.wav"
+    },
+    {
+      "id": "nav.next_step",
+      "category": "navigation",
+      "label_ha": "Gaba",
+      "phrases": [
+        "wuce gaba",
+        "mataki na gaba",
+        "je gaba",
+        "next"
+      ],
+      "action": { "type": "hotkey", "keys": ["right"] },
+      "confirm_required": false,
+      "reply_ha": "An wuce gaba.",
+      "reply_audio": "audio/ha/next_step.wav"
+    },
+    {
+      "id": "nav.prev_step",
+      "category": "navigation",
+      "label_ha": "Baya",
+      "phrases": [
+        "koma baya",
+        "matakin baya",
+        "komawa baya",
+        "previous"
+      ],
+      "action": { "type": "hotkey", "keys": ["left"] },
+      "confirm_required": false,
+      "reply_ha": "An koma baya.",
+      "reply_audio": "audio/ha/prev_step.wav"
+    },
+    {
+      "id": "nav.switch_window",
+      "category": "navigation",
+      "label_ha": "Canja taga",
+      "phrases": [
+        "canja taga",
+        "canja window",
+        "juya zuwa wani app",
+        "switch window"
+      ],
+      "action": { "type": "hotkey", "keys": ["alt", "tab"] },
+      "confirm_required": false,
+      "reply_ha": "An canja taga.",
+      "reply_audio": "audio/ha/switch_window.wav"
+    },
+    {
+      "id": "nav.close_window",
+      "category": "navigation",
+      "label_ha": "Rufe taga",
+      "phrases": [
+        "rufe taga",
+        "rufe wannan",
+        "kashe window",
+        "close window"
+      ],
+      "action": { "type": "hotkey", "keys": ["alt", "f4"] },
+      "confirm_required": true,
+      "reply_ha": "An rufe taga.",
+      "reply_audio": "audio/ha/close_window.wav"
+    },
+    {
+      "id": "media.play",
+      "category": "media",
+      "label_ha": "Fara / Ci gaba",
+      "phrases": [
+        "fara",
+        "ci gaba",
+        "sake kunnawa",
+        "play"
+      ],
+      "action": { "type": "hotkey", "keys": ["space"] },
+      "confirm_required": false,
+      "reply_ha": "Ana ci gaba.",
+      "reply_audio": "audio/ha/play.wav"
+    },
+    {
+      "id": "media.pause",
+      "category": "media",
+      "label_ha": "Dakata",
+      "phrases": [
+        "dakata",
+        "tsaya",
+        "tsaida bidiyo",
+        "pause"
+      ],
+      "action": { "type": "hotkey", "keys": ["space"] },
+      "confirm_required": false,
+      "reply_ha": "An dakata.",
+      "reply_audio": "audio/ha/pause.wav"
+    },
+    {
+      "id": "media.repeat",
+      "category": "media",
+      "label_ha": "Maimaita",
+      "phrases": [
+        "maimaita",
+        "sake kunnawa baya",
+        "koma ka sake",
+        "repeat"
+      ],
+      "action": { "type": "hotkey", "keys": ["j"] },
+      "confirm_required": false,
+      "reply_ha": "Ana maimaitawa.",
+      "reply_audio": "audio/ha/repeat.wav"
+    },
+    {
+      "id": "media.mute",
+      "category": "media",
+      "label_ha": "Kashe murya",
+      "phrases": [
+        "kashe murya",
+        "rufe sauti",
+        "yi shiru",
+        "mute"
+      ],
+      "action": { "type": "hotkey", "keys": ["m"] },
+      "confirm_required": false,
+      "reply_ha": "An kashe murya.",
+      "reply_audio": "audio/ha/mute.wav"
+    },
+    {
+      "id": "view.scroll_up",
+      "category": "viewport",
+      "label_ha": "Ja sama",
+      "phrases": [
+        "ja sama",
+        "koma sama",
+        "hawa sama",
+        "scroll up"
+      ],
+      "action": { "type": "scroll", "amount": 500 },
+      "confirm_required": false,
+      "reply_ha": "An ja sama.",
+      "reply_audio": "audio/ha/scroll_up.wav"
+    },
+    {
+      "id": "view.scroll_down",
+      "category": "viewport",
+      "label_ha": "Ja ƙasa",
+      "phrases": [
+        "ja ƙasa",
+        "sauka ƙasa",
+        "koma ƙasa",
+        "scroll down"
+      ],
+      "action": { "type": "scroll", "amount": -500 },
+      "confirm_required": false,
+      "reply_ha": "An ja ƙasa.",
+      "reply_audio": "audio/ha/scroll_down.wav"
+    },
+    {
+      "id": "view.zoom_in",
+      "category": "viewport",
+      "label_ha": "Faɗaɗa / Matsa kusa",
+      "phrases": [
+        "faɗaɗa",
+        "kara girma",
+        "matsa kusa",
+        "zoom in"
+      ],
+      "action": { "type": "hotkey", "keys": ["ctrl", "plus"] },
+      "confirm_required": false,
+      "reply_ha": "An faɗaɗa.",
+      "reply_audio": "audio/ha/zoom_in.wav"
+    },
+    {
+      "id": "view.zoom_out",
+      "category": "viewport",
+      "label_ha": "Rage girma",
+      "phrases": [
+        "rage girma",
+        "matsa baya",
+        "kankanta",
+        "zoom out"
+      ],
+      "action": { "type": "hotkey", "keys": ["ctrl", "minus"] },
+      "confirm_required": false,
+      "reply_ha": "An rage girma.",
+      "reply_audio": "audio/ha/zoom_out.wav"
+    },
+    {
+      "id": "file.save",
+      "category": "file_safety",
+      "label_ha": "Ajiye aiki",
+      "phrases": [
+        "ajiye aiki",
+        "ajiye wannan",
+        "save aikin",
+        "save my work"
+      ],
+      "action": { "type": "hotkey", "keys": ["ctrl", "s"] },
+      "confirm_required": false,
+      "reply_ha": "An ajiye aikinka.",
+      "reply_audio": "audio/ha/save.wav"
+    },
+    {
+      "id": "edit.undo",
+      "category": "file_safety",
+      "label_ha": "Soke / Koma baya",
+      "phrases": [
+        "soke abin da aka yi",
+        "janye",
+        "koma matakin baya",
+        "undo"
+      ],
+      "action": { "type": "hotkey", "keys": ["ctrl", "z"] },
+      "confirm_required": false,
+      "reply_ha": "An soke.",
+      "reply_audio": "audio/ha/undo.wav"
+    },
+    {
+      "id": "edit.copy",
+      "category": "file_safety",
+      "label_ha": "Kwafi",
+      "phrases": [
+        "kwafi wannan",
+        "ɗauki kwafi",
+        "yi copy",
+        "copy"
+      ],
+      "action": { "type": "hotkey", "keys": ["ctrl", "c"] },
+      "confirm_required": false,
+      "reply_ha": "An yi kwafi.",
+      "reply_audio": "audio/ha/copy.wav"
+    },
+    {
+      "id": "assist.read_page",
+      "category": "file_safety",
+      "label_ha": "Karanta shafin",
+      "phrases": [
+        "karanta wannan shafi",
+        "karanta min",
+        "karanta shafin",
+        "read this page"
+      ],
+      "action": { "type": "tts_read_active_page" },
+      "confirm_required": false,
+      "reply_ha": "Ina karantawa yanzu.",
+      "reply_audio": "audio/ha/read_page.wav"
+    },
+    {
+      "id": "system.screenshot",
+      "category": "file_safety",
+      "label_ha": "Ɗauki hoton allo",
+      "phrases": [
+        "ɗauki hoton allo",
+        "ɗauki hoto",
+        "screenshot",
+        "hoto na screen"
+      ],
+      "action": { "type": "hotkey", "keys": ["win", "shift", "s"] },
+      "confirm_required": false,
+      "reply_ha": "An ɗauki hoton allo.",
+      "reply_audio": "audio/ha/screenshot.wav"
+    },
+    {
+      "id": "system.cancel",
+      "category": "file_safety",
+      "label_ha": "Soke / Daina sauraro",
+      "phrases": [
+        "daina sauraro",
+        "barshi",
+        "soke",
+        "stop listening"
+      ],
+      "action": { "type": "cancel_listen" },
+      "confirm_required": false,
+      "reply_ha": "To, an daina.",
+      "reply_audio": "audio/ha/cancel.wav"
+    }
+  ]
+}
