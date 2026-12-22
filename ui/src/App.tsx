@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from "react";
+
+type Status = "idle" | "listening" | "processing" | "executed" | "confirm" | "retry";
+
+interface WsEvent {
+  type: string;
+  state?: Status;
+  value?: number;
+  transcript?: string;
+  matched?: string;
+  score?: number;
+  message?: string;
+  language?: string;
+}
+
+export default function App() {
+  const [status, setStatus] = useState<Status>("idle");
+  const [level, setLevel] = useState(0);
+  const [transcript, setTranscript] = useState("Hold Right Ctrl & speak Hausa...");
+  const [matched, setMatched] = useState<string | null>(null);
+  const [score, setScore] = useState<number>(0);
+  const [message, setMessage] = useState<string>("");
+  const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    const ws = new WebSocket("ws://127.0.0.1:8765/ws");
+    wsRef.current = ws;
+
+    ws.onmessage = (event) => {
+      const data: WsEvent = JSON.parse(event.data);
+      if (data.type === "level" && typeof data.value === "number") {
+        setLevel(data.value);
+      } else if (data.type === "state" && data.state) {
+        setStatus(data.state);
+        if (data.state === "idle") setLevel(0);
+      } else if (data.type === "result" && data.state) {
+        setStatus(data.state);
+        setLevel(0);
+        if (data.transcript) setTranscript(data.transcript);
+        setMatched(data.matched ?? null);
+        setScore(data.score ?? 0);
+        setMessage(data.message ?? "");
+      }
+    };
+
+    return () => ws.close();
+  }, []);
+
+  const sendAction = (action: "confirm" | "cancel") => {
+    wsRef.current?.send(JSON.stringify({ action }));
+  };
+
+  const badgeColor: Record<Status, string> = {
+    idle: "#64748b",
+    listening: "#16a34a",
+    processing: "#eab308",
+    executed: "#008751",
+    confirm: "#f59e0b",
+    retry: "#ef4444",
+  };
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      background: "#0f172a",
+      fontFamily: "system-ui, -apple-system, sans-serif",
+      color: "#f8fafc",
+      padding: 16,
+    }}>
+      <div style={{
+        width: 380,
+        background: "#1e293b",
+        border: "1px solid #334155",
+        borderRadius: 16,
+        padding: 20,
+        boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
+      }}>
+        {/* Header */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+          <div>
+            <div style={{ fontWeight: 700, fontSize: 18 }}>Oloromi</div>
+            <div style={{ fontSize: 12, color: "#94a3b8" }}>Hausa Pack • Oní ọ̀rọ̀ mi</div>
+          </div>
+          <span style={{
+            padding: "4px 10px",
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 600,
+            textTransform: "uppercase",
+            background: badgeColor[status],
+            color: "#fff",
+          }}>
+            {status}
+          </span>
+        </div>
+
+        {/* Live Audio Bar */}
+        <div style={{
+          height: 8,
+          background: "#0f172a",
+          borderRadius: 999,
+          overflow: "hidden",
+          marginBottom: 16,
+        }}>
+          <div style={{
+            height: "100%",
+            width: `${status === "listening" ? Math.max(8, level * 100) : 0}%`,
+            background: "#22c55e",
+            transition: "width 60ms linear",
+          }} />
+        </div>
+
+        {/* Transcript */}
+        <div style={{
+          background: "#0f172a",
+          borderRadius: 10,
+          padding: 12,
+          marginBottom: 12,
+          minHeight: 48,
+        }}>
+          <div style={{ fontSize: 11, color: "#64748b", marginBottom: 4 }}>HEARD</div>
+          <div style={{ fontSize: 15, fontWeight: 500 }}>{transcript}</div>
+        </div>
+
+        {/* Confidence & Match */}
+        {matched && (
+          <div style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
+              <span style={{ color: "#cbd5e1" }}>Match: <strong>{matched}</strong></span>
+              <span style={{ color: score >= 78 ? "#4ade80" : "#fbbf24" }}>{score}%</span>
+            </div>
+            <div style={{ height: 6, background: "#0f172a", borderRadius: 999, overflow: "hidden" }}>
+              <div style={{
+                height: "100%",
+                width: `${score}%`,
+                background: score >= 78 ? "#22c55e" : "#f59e0b",
+                transition: "width 200ms ease",
+              }} />
+            </div>
+          </div>
+        )}
+
+        {/* Reply Message */}
+        {message && (
+          <div style={{ fontSize: 13, color: "#e2e8f0", marginBottom: status === "confirm" ? 12 : 0 }}>
+            {message}
+          </div>
+        )}
+
+        {/* Confirmation Buttons */}
+        {status === "confirm" && (
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              onClick={() => sendAction("confirm")}
+              style={{
+                flex: 1,
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "none",
+                background: "#008751",
+                color: "#fff",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Eh (Yes)
+            </button>
+            <button
+              onClick={() => sendAction("cancel")}
+              style={{
+                flex: 1,
+                padding: "8px 12px",
+                borderRadius: 8,
+                border: "1px solid #475569",
+                background: "transparent",
+                color: "#e2e8f0",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              A'a (Cancel)
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
