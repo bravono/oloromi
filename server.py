@@ -1,0 +1,235 @@
+import asyncio
+import json
+import re
+import subprocess
+import threading
+import time
+import webbrowser
+from pathlib import Path
+from typing import Set
+
+import keyboard
+import numpy as np
+import pyautogui
+import sounddevice as sd
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from faster_whisper import WhisperModel
+from rapidfuzz import fuzz
+
+PACK_PATH = Path("packs/ha.json")
+SAMPLE_RATE = 16000
+PUSH_TO_TALK_KEY = "right ctrl"
+HIGH_CONFIDENCE = 78
+MID_CONFIDENCE = 55
+WAKE_WORDS = {"oloro", "olorun", "aloro", "oro"}
+WAKE_WINDOW_SEC = 4.0
+awake_until = 0.0
+
+with open(PACK_PATH, "r", encoding="utf-8") as f:
+    pack = json.load(f)
+
+commands = pack["commands"]
+meta = pack["pack_meta"]
+all_phrases = [p for cmd in commands for p in cmd["phrases"]]
+initial_prompt = ", ".join(all_phrases[:30])
+
+print(f"[Oloromi] Loading Whisper model for {meta['language']}...")
+model = WhisperModel("small", device="cpu", compute_type="int8")
+print(f"[Oloromi] Ready. Hold [{PUSH_TO_TALK_KEY}] and speak.")
+
+app = FastAPI()
+clients: Set[WebSocket] = set()
+loop: asyncio.AbstractEventLoop | None = None
+pending_confirm: dict | None = None
+
+
+async def broadcast(payload: dict):
+    dead = []
+    for ws in list(clients):
+        try:
+            await ws.send_json(payload)
+        except Exception:
+            dead.append(ws)
+    for ws in dead:
+        clients.discard(ws)
+
+
+def emit(payload: dict):
+    if loop and loop.is_running():
+        asyncio.run_coroutine_threadsafe(broadcast(payload), loop)
+
+
+def normalize_text(text: str) -> str:
+    text = text.lower()
+    text = re.sub(r"[^\w\sɗɓƙ'’]", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def extract_command_after_wake(transcript: str) -> tuple[bool, str]:
+    """
+    Returns (woke_or_awake, command_text).
+    - If transcript starts with a wake word, strip it and return the remainder.
+    - If already inside the active wake window, return the whole transcript as command_text.
+    - If ONLY the wake word was spoken, arm the wake window and return (True, "").
+    """
+    global awake_until
+    cleaned = normalize_text(transcript)
+    if not cleaned:
+        return False, ""
+
+    tokens = cleaned.split()
+    if tokens[0] in WAKE_WORDS:
+        remainder = " ".join(tokens[1:]).strip()
+        if remainder:
+            awake_until = 0.0
+            return True, remainder
+        awake_until = time.monotonic() + WAKE_WINDOW_SEC
+        return True, ""
+
+    if time.monotonic() <= awake_until:
+        awake_until = 0.0
+        return True, cleaned
+
+    return False, ""
+
+
+def match_command(transcript: str):
+    best_cmd, best_score, best_phrase = None, 0, ""
+    for cmd in commands:
+        for phrase in cmd["phrases"]:
+            score = fuzz.token_set_ratio(transcript, phrase.lower())
+            if score > best_score:
+                best_cmd, best_score, best_phrase = cmd, score, phrase
+    return best_cmd, best_score, best_phrase
+
+
+def execute_action(action: dict):
+    kind = action["type"]
+    if kind == "hotkey":
+        pyautogui.hotkey(*action["keys"])
+    elif kind == "scroll":
+        pyautogui.scroll(action["amount"])
+    elif kind == "launch_app" and action["target"] == "blender":
+        subprocess.Popen(["blender"], shell=True)
+    elif kind == "open_url" and action["target"] == "lesson_home":
+        webbrowser.open("https://www.braveworkstudio.com")
+
+
+def voice_worker():
+    global pending_confirm
+    while True:
+        keyboard.wait(PUSH_TO_TALK_KEY)
+        chunks = []
+        emit({"type": "state", "state": "listening"})
+
+        def callback(indata, frames, time, status):
+            chunks.append(indata.copy())
+            rms = float(np.sqrt(np.mean(indata**2)))
+            level = min(1.0, rms * 12)
+            emit({"type": "level", "value": round(level, 3)})
+
+        with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32", callback=callback):
+            while keyboard.is_pressed(PUSH_TO_TALK_KEY):
+                sd.sleep(50)
+
+        emit({"type": "state", "state": "processing"})
+        if not chunks:
+            emit({"type": "state", "state": "idle"})
+            continue
+
+        audio = np.concatenate(chunks, axis=0).flatten()
+        if len(audio) < SAMPLE_RATE * 0.4:
+            emit({"type": "state", "state": "idle"})
+            continue
+
+        segments, _ = model.transcribe(
+            audio,
+            language="ha",
+            initial_prompt=initial_prompt,
+            beam_size=3,
+            vad_filter=True,
+        )
+        transcript = " ".join(seg.text for seg in segments).strip().lower()
+        if not transcript:
+            emit({"type": "state", "state": "idle"})
+            continue
+
+        woke, command_text = extract_command_after_wake(transcript)
+        if not woke:
+            emit({"type": "state", "state": "idle"})
+            continue
+        if not command_text:
+            emit({"type": "state", "state": "idle"})
+            continue
+
+        transcript = command_text
+        cmd, score, phrase = match_command(transcript)
+        if not cmd or score < MID_CONFIDENCE:
+            emit({
+                "type": "result",
+                "state": "retry",
+                "transcript": transcript,
+                "score": score,
+                "message": meta["default_retry_prompt"],
+            })
+            continue
+
+        if score < HIGH_CONFIDENCE or cmd.get("confirm_required"):
+            pending_confirm = cmd
+            emit({
+                "type": "result",
+                "state": "confirm",
+                "transcript": transcript,
+                "matched": cmd["label_ha"],
+                "phrase": phrase,
+                "score": score,
+                "message": meta["default_confirmation_prompt"].format(label=cmd["label_ha"]),
+            })
+            continue
+
+        execute_action(cmd["action"])
+        emit({
+            "type": "result",
+            "state": "executed",
+            "transcript": transcript,
+            "matched": cmd["label_ha"],
+            "phrase": phrase,
+            "score": score,
+            "message": cmd["reply_ha"],
+        })
+
+
+@app.on_event("startup")
+async def on_startup():
+    global loop
+    loop = asyncio.get_running_loop()
+    t = threading.Thread(target=voice_worker, daemon=True)
+    t.start()
+
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket):
+    global pending_confirm
+    await ws.accept()
+    clients.add(ws)
+    await ws.send_json({"type": "state", "state": "idle", "language": meta["language"]})
+    try:
+        while True:
+            raw = await ws.receive_text()
+            msg = json.loads(raw)
+            if msg.get("action") == "confirm" and pending_confirm:
+                cmd = pending_confirm
+                pending_confirm = None
+                execute_action(cmd["action"])
+                await broadcast({
+                    "type": "result",
+                    "state": "executed",
+                    "matched": cmd["label_ha"],
+                    "score": 100,
+                    "message": cmd["reply_ha"],
+                })
+            elif msg.get("action") == "cancel":
+                pending_confirm = None
+                await broadcast({"type": "state", "state": "idle"})
+    except WebSocketDisconnect:
+        clients.discard(ws)
