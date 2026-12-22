@@ -1,5 +1,7 @@
 import asyncio
+import io
 import json
+import os
 import re
 import subprocess
 import threading
@@ -12,8 +14,10 @@ import keyboard
 import numpy as np
 import pyautogui
 import sounddevice as sd
+import soundfile as sf
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from faster_whisper import WhisperModel
+from openai import OpenAI
 from rapidfuzz import fuzz
 
 PACK_PATH = Path("packs/ha.json")
@@ -24,6 +28,12 @@ MID_CONFIDENCE = 55
 WAKE_WORDS = {"oloro", "olorun", "aloro", "oro"}
 WAKE_WINDOW_SEC = 4.0
 awake_until = 0.0
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+cloud_client = (
+    OpenAI(base_url="https://api.groq.com/openai/v1", api_key=GROQ_API_KEY, timeout=2.5)
+    if GROQ_API_KEY
+    else None
+)
 
 with open(PACK_PATH, "r", encoding="utf-8") as f:
     pack = json.load(f)
@@ -57,6 +67,41 @@ async def broadcast(payload: dict):
 def emit(payload: dict):
     if loop and loop.is_running():
         asyncio.run_coroutine_threadsafe(broadcast(payload), loop)
+
+
+def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str, str]:
+    """
+    Returns (transcript, source) where source is 'cloud' or 'offline'.
+    Tries Groq whisper-large-v3-turbo first; falls back to local Whisper on any error.
+    """
+    if cloud_client:
+        try:
+            buf = io.BytesIO()
+            sf.write(buf, audio, sample_rate, format="WAV")
+            buf.name = "cmd.wav"
+            buf.seek(0)
+
+            res = cloud_client.audio.transcriptions.create(
+                model="whisper-large-v3-turbo",
+                file=buf,
+                language="ha",
+                prompt=initial_prompt,
+            )
+            text = (res.text or "").strip().lower()
+            if text:
+                return text, "cloud"
+        except Exception as e:
+            print(f"[Oloromi] Cloud fallback to offline ({type(e).__name__})")
+
+    segments, _ = model.transcribe(
+        audio,
+        language="ha",
+        initial_prompt=initial_prompt,
+        beam_size=3,
+        vad_filter=True,
+    )
+    text = " ".join(seg.text for seg in segments).strip().lower()
+    return text, "offline"
 
 
 def normalize_text(text: str) -> str:
@@ -142,14 +187,7 @@ def voice_worker():
             emit({"type": "state", "state": "idle"})
             continue
 
-        segments, _ = model.transcribe(
-            audio,
-            language="ha",
-            initial_prompt=initial_prompt,
-            beam_size=3,
-            vad_filter=True,
-        )
-        transcript = " ".join(seg.text for seg in segments).strip().lower()
+        transcript, source = transcribe_audio(audio, SAMPLE_RATE, initial_prompt)
         if not transcript:
             emit({"type": "state", "state": "idle"})
             continue
