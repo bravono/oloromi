@@ -23,6 +23,7 @@ from openai import OpenAI
 from rapidfuzz import fuzz
 
 PACK_PATH = Path("packs/ha.json")
+BLENDER_PATH = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 SAMPLE_RATE = 16000
 PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
@@ -164,6 +165,14 @@ def match_command(transcript: str):
     return best_cmd, best_score, best_phrase
 
 
+def open_blender():
+    print(f"[DEBUG] Launching Blender from: {BLENDER_PATH}")
+    if not os.path.exists(BLENDER_PATH):
+        print("[DEBUG] ERROR: blender.exe not found at that path!")
+        return
+    subprocess.Popen([BLENDER_PATH], shell=False)
+
+
 def execute_action(action: dict):
     kind = action["type"]
     if kind == "hotkey":
@@ -171,7 +180,7 @@ def execute_action(action: dict):
     elif kind == "scroll":
         pyautogui.scroll(action["amount"])
     elif kind == "launch_app" and action["target"] == "blender":
-        subprocess.Popen(["blender"], shell=True)
+        open_blender()
     elif kind == "open_url" and action["target"] == "lesson_home":
         webbrowser.open("https://www.braveworkstudio.com")
 
