@@ -122,9 +122,8 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
 
 
 def normalize_text(text: str) -> str:
-    text = text.lower()
-    text = re.sub(r"[^\w\sɗɓƙ'’]", " ", text)
-    return re.sub(r"\s+", " ", text).strip()
+    clean_text = re.sub(r"[^\w\s]", "", text).strip().lower()
+    return re.sub(r"\s+", " ", clean_text)
 
 
 def extract_command_after_wake(transcript: str) -> tuple[bool, str]:
