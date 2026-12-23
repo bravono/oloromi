@@ -2,6 +2,7 @@ import asyncio
 import io
 import json
 import os
+import queue
 import re
 import subprocess
 import threading
@@ -52,6 +53,12 @@ app = FastAPI()
 clients: Set[WebSocket] = set()
 loop: asyncio.AbstractEventLoop | None = None
 pending_confirm: dict | None = None
+recording_queue: queue.Queue[np.ndarray] = queue.Queue()
+recording_lock = threading.Lock()
+is_recording = False
+recording_chunks: list[np.ndarray] = []
+recording_stream: sd.InputStream | None = None
+keyboard_hook = None
 
 
 async def broadcast(payload: dict):
@@ -170,37 +177,98 @@ def execute_action(action: dict):
         webbrowser.open("https://www.braveworkstudio.com")
 
 
+def on_key_event(event):
+    global is_recording, recording_chunks, recording_stream
+
+    if event.name != PUSH_TO_TALK_KEY:
+        return
+
+    if event.event_type == "down":
+        with recording_lock:
+            if is_recording:
+                return
+
+            chunks: list[np.ndarray] = []
+
+            def callback(indata, frames, time, status):
+                chunks.append(indata.copy())
+                rms = float(np.sqrt(np.mean(indata**2)))
+                level = min(1.0, rms * 12)
+                emit({"type": "level", "value": round(level, 3)})
+
+            stream = None
+            try:
+                stream = sd.InputStream(
+                    samplerate=SAMPLE_RATE,
+                    channels=1,
+                    dtype="float32",
+                    callback=callback,
+                )
+                stream.start()
+            except Exception as e:
+                print(f"[Oloromi] Recording start failed: {type(e).__name__}: {e}")
+                traceback.print_exc()
+                if stream is not None:
+                    try:
+                        stream.close()
+                    except Exception as close_error:
+                        print(
+                            f"[Oloromi] Recording cleanup failed: "
+                            f"{type(close_error).__name__}: {close_error}"
+                        )
+                        traceback.print_exc()
+                emit({"type": "state", "state": "idle"})
+                return
+
+            recording_chunks = chunks
+            recording_stream = stream
+            is_recording = True
+
+        print("[DEBUG] Key pressed — recording...")
+        emit({"type": "state", "state": "listening"})
+    elif event.event_type == "up":
+        with recording_lock:
+            if not is_recording:
+                return
+
+            is_recording = False
+            stream = recording_stream
+            chunks = recording_chunks
+            recording_stream = None
+            recording_chunks = []
+
+            if stream is not None:
+                try:
+                    stream.stop()
+                except Exception as e:
+                    print(f"[Oloromi] Recording stop failed: {type(e).__name__}: {e}")
+                    traceback.print_exc()
+                finally:
+                    try:
+                        stream.close()
+                    except Exception as e:
+                        print(f"[Oloromi] Recording close failed: {type(e).__name__}: {e}")
+                        traceback.print_exc()
+
+            audio = np.concatenate(chunks, axis=0).flatten() if chunks else np.array([], dtype="float32")
+            print(f"[DEBUG] Key released — captured {len(audio)} samples")
+            recording_queue.put(audio)
+
+
 def voice_worker():
     global pending_confirm
     while True:
-        keyboard.wait(PUSH_TO_TALK_KEY)
-        print("[DEBUG] Key pressed — recording...")
-        chunks = []
-        emit({"type": "state", "state": "listening"})
-
-        def callback(indata, frames, time, status):
-            chunks.append(indata.copy())
-            rms = float(np.sqrt(np.mean(indata**2)))
-            level = min(1.0, rms * 12)
-            emit({"type": "level", "value": round(level, 3)})
-
-        with sd.InputStream(samplerate=SAMPLE_RATE, channels=1, dtype="float32", callback=callback):
-            while keyboard.is_pressed(PUSH_TO_TALK_KEY):
-                sd.sleep(50)
-
-        audio = np.concatenate(chunks, axis=0).flatten() if chunks else np.array([], dtype="float32")
-        print(f"[DEBUG] Key released — captured {len(audio)} samples")
-
+        audio = recording_queue.get()
         emit({"type": "state", "state": "processing"})
-        if not chunks:
-            emit({"type": "state", "state": "idle"})
-            continue
-
         if len(audio) < SAMPLE_RATE * 0.4:
             emit({"type": "state", "state": "idle"})
             continue
 
-        transcript, source = transcribe_audio(audio, SAMPLE_RATE, initial_prompt)
+        try:
+            transcript, source = transcribe_audio(audio, SAMPLE_RATE, initial_prompt)
+        except Exception:
+            emit({"type": "state", "state": "idle"})
+            continue
         if not transcript:
             emit({"type": "state", "state": "idle"})
             continue
@@ -252,10 +320,31 @@ def voice_worker():
 
 @app.on_event("startup")
 async def on_startup():
-    global loop
+    global keyboard_hook, loop
     loop = asyncio.get_running_loop()
     t = threading.Thread(target=voice_worker, daemon=True)
     t.start()
+    keyboard_hook = keyboard.hook(on_key_event)
+
+
+@app.on_event("shutdown")
+async def on_shutdown():
+    global is_recording, keyboard_hook, recording_chunks, recording_stream
+    if keyboard_hook is not None:
+        keyboard.unhook(keyboard_hook)
+        keyboard_hook = None
+
+    with recording_lock:
+        is_recording = False
+        stream = recording_stream
+        recording_stream = None
+        recording_chunks = []
+
+    if stream is not None:
+        try:
+            stream.stop()
+        finally:
+            stream.close()
 
 
 @app.websocket("/ws")
