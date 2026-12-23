@@ -6,6 +6,7 @@ import re
 import subprocess
 import threading
 import time
+import traceback
 import webbrowser
 from pathlib import Path
 from typing import Set
@@ -74,6 +75,7 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
     Returns (transcript, source) where source is 'cloud' or 'offline'.
     Tries Groq whisper-large-v3-turbo first; falls back to local Whisper on any error.
     """
+    print(f"[DEBUG] Starting transcription on {len(audio)} samples...")
     if cloud_client:
         try:
             buf = io.BytesIO()
@@ -88,20 +90,28 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
                 prompt=initial_prompt,
             )
             text = (res.text or "").strip().lower()
+            print(f"[DEBUG] Raw transcript: {repr(text)}")
             if text:
                 return text, "cloud"
         except Exception as e:
-            print(f"[Oloromi] Cloud fallback to offline ({type(e).__name__})")
+            print(f"[Oloromi] Groq failed: {type(e).__name__}: {e}")
 
-    segments, _ = model.transcribe(
-        audio,
-        language="ha",
-        initial_prompt=initial_prompt,
-        beam_size=3,
-        vad_filter=True,
-    )
-    text = " ".join(seg.text for seg in segments).strip().lower()
-    return text, "offline"
+    try:
+        segments, _ = model.transcribe(
+            audio,
+            language="ha",
+            initial_prompt=initial_prompt,
+            beam_size=3,
+            vad_filter=True,
+        )
+        text = " ".join(seg.text for seg in segments).strip().lower()
+        print(f"[DEBUG] Raw transcript: {repr(text)}")
+        return text, "offline"
+    except Exception as e:
+        print(f"[Oloromi] Local failed: {type(e).__name__}: {e}")
+        print(f"[DEBUG] Transcription error: {type(e).__name__}: {e}")
+        traceback.print_exc()
+        raise
 
 
 def normalize_text(text: str) -> str:
@@ -164,6 +174,7 @@ def voice_worker():
     global pending_confirm
     while True:
         keyboard.wait(PUSH_TO_TALK_KEY)
+        print("[DEBUG] Key pressed — recording...")
         chunks = []
         emit({"type": "state", "state": "listening"})
 
@@ -177,12 +188,14 @@ def voice_worker():
             while keyboard.is_pressed(PUSH_TO_TALK_KEY):
                 sd.sleep(50)
 
+        audio = np.concatenate(chunks, axis=0).flatten() if chunks else np.array([], dtype="float32")
+        print(f"[DEBUG] Key released — captured {len(audio)} samples")
+
         emit({"type": "state", "state": "processing"})
         if not chunks:
             emit({"type": "state", "state": "idle"})
             continue
 
-        audio = np.concatenate(chunks, axis=0).flatten()
         if len(audio) < SAMPLE_RATE * 0.4:
             emit({"type": "state", "state": "idle"})
             continue
