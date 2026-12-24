@@ -28,7 +28,14 @@ SAMPLE_RATE = 16000
 PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
 MID_CONFIDENCE = 55
-WAKE_WORDS = {"oloro", "olorun", "aloro", "oro"}
+WAKE_WORDS = {"oloro",
+    "olorun",
+    "aloro",
+    "oro",
+    "lora",
+    "moro",
+    "aura",
+    "a",}
 WAKE_WINDOW_SEC = 4.0
 awake_until = 0.0
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
