@@ -2,6 +2,8 @@ import json
 import os
 import subprocess
 import webbrowser
+
+from app_launcher import launch_app
 from pathlib import Path
 
 import keyboard
@@ -98,8 +100,7 @@ def execute_action(action: dict):
     elif kind == "scroll":
         pyautogui.scroll(action["amount"])
     elif kind == "launch_app":
-        if action["target"] == "blender":
-            subprocess.Popen(["blender"], shell=True)
+        launch_app(action["target"])
     elif kind == "open_url":
         if action["target"] == "lesson_home":
             webbrowser.open("https://www.braveworkstudio.com")

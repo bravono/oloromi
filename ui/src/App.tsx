@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
-type Status = "idle" | "listening" | "processing" | "executed" | "confirm" | "retry";
+type Status = "idle" | "listening" | "processing" | "executed" | "confirm" | "retry" | "error";
+type Lang = "ha" | "en";
 
 interface WsEvent {
   type: string;
@@ -10,6 +11,9 @@ interface WsEvent {
   matched?: string;
   score?: number;
   message?: string;
+  message_en?: string;
+  instructions_ha?: string;
+  instructions_en?: string;
   language?: string;
 }
 
@@ -20,6 +24,10 @@ export default function App() {
   const [matched, setMatched] = useState<string | null>(null);
   const [score, setScore] = useState<number>(0);
   const [message, setMessage] = useState<string>("");
+  const [messageEn, setMessageEn] = useState<string>("");
+  const [instructionsHa, setInstructionsHa] = useState<string>("");
+  const [instructionsEn, setInstructionsEn] = useState<string>("");
+  const [lang, setLang] = useState<Lang>("ha");
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -40,6 +48,9 @@ export default function App() {
         setMatched(data.matched ?? null);
         setScore(data.score ?? 0);
         setMessage(data.message ?? "");
+        setMessageEn(data.message_en ?? "");
+        setInstructionsHa(data.instructions_ha ?? "");
+        setInstructionsEn(data.instructions_en ?? "");
       }
     };
 
@@ -57,6 +68,7 @@ export default function App() {
     executed: "#008751",
     confirm: "#f59e0b",
     retry: "#ef4444",
+    error: "#dc2626",
   };
 
   return (
@@ -84,17 +96,36 @@ export default function App() {
             <div style={{ fontWeight: 700, fontSize: 18 }}>Oloromi</div>
             <div style={{ fontSize: 12, color: "#94a3b8" }}>Hausa Pack • Oní ọ̀rọ̀ mi</div>
           </div>
-          <span style={{
-            padding: "4px 10px",
-            borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 600,
-            textTransform: "uppercase",
-            background: badgeColor[status],
-            color: "#fff",
-          }}>
-            {status}
-          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setLang((prev) => (prev === "ha" ? "en" : "ha"))}
+              title="Switch language"
+              style={{
+                padding: "4px 8px",
+                borderRadius: 999,
+                border: "1px solid #475569",
+                background: "#0f172a",
+                color: "#e2e8f0",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {lang === "ha" ? "HA -> EN" : "EN -> HA"}
+            </button>
+            <span style={{
+              padding: "4px 10px",
+              borderRadius: 999,
+              fontSize: 11,
+              fontWeight: 600,
+              textTransform: "uppercase",
+              background: badgeColor[status],
+              color: "#fff",
+            }}>
+              {status}
+            </span>
+          </div>
         </div>
 
         {/* Live Audio Bar */}
@@ -144,9 +175,29 @@ export default function App() {
         )}
 
         {/* Reply Message */}
-        {message && (
-          <div style={{ fontSize: 13, color: "#e2e8f0", marginBottom: status === "confirm" ? 12 : 0 }}>
-            {message}
+        {(message || messageEn) && (
+          <div style={{
+            fontSize: 13,
+            color: status === "error" ? "#fca5a5" : "#e2e8f0",
+            marginBottom: status === "confirm" || (status === "error" && (instructionsHa || instructionsEn)) ? 12 : 0,
+          }}>
+            {lang === "en" && messageEn ? messageEn : message}
+          </div>
+        )}
+
+        {/* App Not Found Instructions */}
+        {status === "error" && (instructionsHa || instructionsEn) && (
+          <div style={{
+            background: "#450a0a",
+            border: "1px solid #991b1b",
+            borderRadius: 10,
+            padding: 12,
+            fontSize: 12,
+            color: "#fecaca",
+            whiteSpace: "pre-line",
+            lineHeight: 1.5,
+          }}>
+            {lang === "en" ? instructionsEn : instructionsHa}
           </div>
         )}
 

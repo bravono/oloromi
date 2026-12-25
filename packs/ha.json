@@ -24,6 +24,40 @@
       "reply_audio": "audio/ha/open_blender.wav"
     },
     {
+      "id": "open_unity",
+      "label_ha": "Buɗe Unity",
+      "phrases": [
+        "buɗe unity",
+        "tada unity",
+        "fara unity",
+        "open unity",
+        "open unity hub"
+      ],
+      "action": { "type": "launch_app", "target": "unity" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Unity.",
+      "reply_audio": "audio/ha/open_unity.wav"
+    },
+    {
+      "id": "open_unreal",
+      "label_ha": "Buɗe Unreal Engine",
+      "phrases": [
+        "buɗe unreal",
+        "tada unreal",
+        "fara unreal",
+        "open unreal",
+        "open unreal engine",
+        "a real engine",
+        "open a real engine",
+        "buɗe a real engine",
+        "real engine"
+      ],
+      "action": { "type": "launch_app", "target": "unreal" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Unreal Engine.",
+      "reply_audio": "audio/ha/open_unreal.wav"
+    },
+    {
       "id": "app.open_lesson",
       "category": "navigation",
       "label_ha": "Buɗe darasi",

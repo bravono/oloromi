@@ -22,8 +22,9 @@ from faster_whisper import WhisperModel
 from openai import OpenAI
 from rapidfuzz import fuzz
 
+from app_launcher import launch_app
+
 PACK_PATH = Path("packs/ha.json")
-BLENDER_PATH = r"C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 SAMPLE_RATE = 16000
 PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
@@ -179,28 +180,26 @@ def match_command(transcript: str):
     return best_cmd, best_score, best_phrase
 
 
-def open_blender():
-    print(f"[DEBUG] Launching Blender from: {BLENDER_PATH}")
-    if not os.path.exists(BLENDER_PATH):
-        print("[DEBUG] ERROR: blender.exe not found at that path!")
-        return
-    subprocess.Popen([BLENDER_PATH], shell=False)
-
-
-def execute_action(action: dict):
+def execute_action(action: dict) -> bool:
     kind = action["type"]
     if kind == "hotkey":
         pyautogui.hotkey(*action["keys"])
+        return True
     elif kind == "scroll":
         pyautogui.scroll(action["amount"])
-    elif kind == "launch_app" and action["target"] == "blender":
-        open_blender()
+        return True
+    elif kind == "launch_app":
+        return launch_app(action["target"])
     elif kind == "open_url" and action["target"] == "lesson_home":
         webbrowser.open("https://www.braveworkstudio.com")
+        return True
     elif kind == "tts_read_active_page":
         print("[Action] Read page aloud triggered.")
+        return True
     elif kind == "cancel_listen":
         print("[Action] Cancelled.")
+        return True
+    return False
 
 
 def on_key_event(event):
@@ -333,16 +332,49 @@ def voice_worker():
             })
             continue
 
-        execute_action(cmd["action"])
-        emit({
-            "type": "result",
-            "state": "executed",
-            "transcript": transcript,
-            "matched": cmd["label_ha"],
-            "phrase": phrase,
-            "score": score,
-            "message": cmd["reply_ha"],
-        })
+        ok = execute_action(cmd["action"])
+        if not ok and cmd["action"].get("type") == "launch_app":
+            target = cmd["action"]["target"]
+            app_names = {
+                "blender": "Blender",
+                "unity": "Unity",
+                "unreal": "Unreal Engine",
+            }
+            env_vars = {
+                "blender": "BLENDER_PATH",
+                "unity": "UNITY_PATH",
+                "unreal": "UNREAL_PATH",
+            }
+            app_name = app_names.get(target, target)
+            env_var = env_vars.get(target, f"{target.upper()}_PATH")
+            emit({
+                "type": "result",
+                "state": "error",
+                "transcript": transcript,
+                "matched": cmd["label_ha"],
+                "phrase": phrase,
+                "score": score,
+                "message": f"Ba a sami {app_name} a wannan kwamfutar ba.",
+                "message_en": f"{app_name} was not found on this computer.",
+                "instructions_ha": (
+                    f"1. Tabbatar an girka {app_name} a kwamfutar.\n"
+                    f"2. Ko kuma saita {env_var} zuwa hanyar fayil din .exe sannan a sake gwadawa."
+                ),
+                "instructions_en": (
+                    f"1. Make sure {app_name} is installed on this computer.\n"
+                    f"2. Or set {env_var} to the .exe file path and try again."
+                ),
+            })
+        else:
+            emit({
+                "type": "result",
+                "state": "executed",
+                "transcript": transcript,
+                "matched": cmd["label_ha"],
+                "phrase": phrase,
+                "score": score,
+                "message": cmd["reply_ha"],
+            })
 
 
 @app.on_event("startup")
