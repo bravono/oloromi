@@ -339,11 +339,17 @@ def voice_worker():
                 "blender": "Blender",
                 "unity": "Unity",
                 "unreal": "Unreal Engine",
+                "chrome": "Google Chrome",
+                "edge": "Microsoft Edge",
+                "firefox": "Mozilla Firefox",
             }
             env_vars = {
                 "blender": "BLENDER_PATH",
                 "unity": "UNITY_PATH",
                 "unreal": "UNREAL_PATH",
+                "chrome": "CHROME_PATH",
+                "edge": "EDGE_PATH",
+                "firefox": "FIREFOX_PATH",
             }
             app_name = app_names.get(target, target)
             env_var = env_vars.get(target, f"{target.upper()}_PATH")

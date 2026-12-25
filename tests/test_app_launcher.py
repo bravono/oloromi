@@ -102,6 +102,43 @@ class TestAppLauncher(unittest.TestCase):
         self.assertEqual(commands_by_id["open_unity"]["action"], {"type": "launch_app", "target": "unity"})
         self.assertIn("open_unreal", commands_by_id)
         self.assertEqual(commands_by_id["open_unreal"]["action"], {"type": "launch_app", "target": "unreal"})
+        self.assertIn("open_browser", commands_by_id)
+        self.assertEqual(commands_by_id["open_browser"]["action"], {"type": "launch_app", "target": "browser"})
+        self.assertIn("open_chrome", commands_by_id)
+        self.assertEqual(commands_by_id["open_chrome"]["action"], {"type": "launch_app", "target": "chrome"})
+        self.assertIn("open_edge", commands_by_id)
+        self.assertEqual(commands_by_id["open_edge"]["action"], {"type": "launch_app", "target": "edge"})
+        self.assertIn("open_firefox", commands_by_id)
+        self.assertEqual(commands_by_id["open_firefox"]["action"], {"type": "launch_app", "target": "firefox"})
+
+    def test_launch_default_browser_uses_webbrowser(self):
+        with mock.patch("app_launcher.webbrowser.open", return_value=True) as open_mock:
+            self.assertTrue(app_launcher.launch_app("browser"))
+            open_mock.assert_called_once_with("about:blank")
+
+    def test_named_browsers_glob_discovery(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            chrome_exe = root / "Google" / "Chrome" / "Application" / "chrome.exe"
+            edge_exe = root / "Microsoft" / "Edge" / "Application" / "msedge.exe"
+            firefox_exe = root / "Mozilla Firefox" / "firefox.exe"
+            for exe in (chrome_exe, edge_exe, firefox_exe):
+                exe.parent.mkdir(parents=True, exist_ok=True)
+                exe.write_text("exe", encoding="utf-8")
+
+            with (
+                mock.patch.dict(
+                    os.environ,
+                    {"CHROME_PATH": "", "EDGE_PATH": "", "FIREFOX_PATH": ""},
+                    clear=False,
+                ),
+                mock.patch("app_launcher.shutil.which", return_value=None),
+                mock.patch("app_launcher._search_uninstall_registry", return_value=None),
+                mock.patch("app_launcher._common_roots", return_value=[root]),
+            ):
+                self.assertEqual(app_launcher.find_app_executable("chrome"), str(chrome_exe))
+                self.assertEqual(app_launcher.find_app_executable("edge"), str(edge_exe))
+                self.assertEqual(app_launcher.find_app_executable("firefox"), str(firefox_exe))
 
 
 if __name__ == "__main__":

@@ -58,6 +58,66 @@
       "reply_audio": "audio/ha/open_unreal.wav"
     },
     {
+      "id": "open_browser",
+      "label_ha": "Buɗe Browser",
+      "phrases": [
+        "buɗe browser",
+        "tada browser",
+        "fara browser",
+        "open browser",
+        "open default browser"
+      ],
+      "action": { "type": "launch_app", "target": "browser" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe browser.",
+      "reply_audio": "audio/ha/open_browser.wav"
+    },
+    {
+      "id": "open_chrome",
+      "label_ha": "Buɗe Chrome",
+      "phrases": [
+        "buɗe chrome",
+        "tada chrome",
+        "fara chrome",
+        "open chrome",
+        "open google chrome"
+      ],
+      "action": { "type": "launch_app", "target": "chrome" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Google Chrome.",
+      "reply_audio": "audio/ha/open_chrome.wav"
+    },
+    {
+      "id": "open_edge",
+      "label_ha": "Buɗe Edge",
+      "phrases": [
+        "buɗe edge",
+        "tada edge",
+        "fara edge",
+        "open edge",
+        "open microsoft edge"
+      ],
+      "action": { "type": "launch_app", "target": "edge" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Microsoft Edge.",
+      "reply_audio": "audio/ha/open_edge.wav"
+    },
+    {
+      "id": "open_firefox",
+      "label_ha": "Buɗe Firefox",
+      "phrases": [
+        "buɗe firefox",
+        "tada firefox",
+        "fara firefox",
+        "open firefox",
+        "open mozilla firefox"
+      ],
+      "action": { "type": "launch_app", "target": "firefox" },
+      "confirm_required": false,
+      "reply_ha": "An buɗe Mozilla Firefox.",
+      "reply_audio": "audio/ha/open_firefox.wav"
+    },
+    {
       "id": "app.open_lesson",
       "category": "navigation",
       "label_ha": "Buɗe darasi",

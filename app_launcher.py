@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
@@ -59,6 +60,33 @@ APP_SPECS: dict[str, AppSpec] = {
             "Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe",
         ),
     ),
+    "chrome": AppSpec(
+        name="Google Chrome",
+        env_vars=("CHROME_PATH",),
+        executables=("chrome.exe",),
+        registry_keywords=("google chrome",),
+        glob_patterns=(
+            "Google/Chrome/Application/chrome.exe",
+        ),
+    ),
+    "edge": AppSpec(
+        name="Microsoft Edge",
+        env_vars=("EDGE_PATH",),
+        executables=("msedge.exe",),
+        registry_keywords=("microsoft edge",),
+        glob_patterns=(
+            "Microsoft/Edge/Application/msedge.exe",
+        ),
+    ),
+    "firefox": AppSpec(
+        name="Mozilla Firefox",
+        env_vars=("FIREFOX_PATH",),
+        executables=("firefox.exe",),
+        registry_keywords=("mozilla firefox",),
+        glob_patterns=(
+            "Mozilla Firefox/firefox.exe",
+        ),
+    ),
 }
 
 APP_ALIASES: dict[str, str] = {
@@ -67,6 +95,10 @@ APP_ALIASES: dict[str, str] = {
     "ue": "unreal",
     "unity_hub": "unity",
     "unity hub": "unity",
+    "google chrome": "chrome",
+    "microsoft edge": "edge",
+    "mozilla firefox": "firefox",
+    "default_browser": "browser",
 }
 
 
@@ -196,6 +228,10 @@ def find_app_executable(target: str) -> str | None:
 def launch_app(target: str) -> bool:
     """Find and launch the requested application. Returns True if launched."""
     key = _normalize_target(target)
+    if key == "browser":
+        print("[DEBUG] Launching default browser.")
+        return bool(webbrowser.open("about:blank"))
+
     spec = APP_SPECS.get(key)
     label = spec.name if spec else target
 
