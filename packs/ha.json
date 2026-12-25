@@ -103,7 +103,7 @@
       "category": "media",
       "label_ha": "Fara / Ci gaba",
       "phrases": [
-        "fara",
+        "fara bidiyo",
         "ci gaba",
         "sake kunnawa",
         "play"
@@ -300,7 +300,7 @@
       "phrases": [
         "daina sauraro",
         "barshi",
-        "soke",
+        "soke sauraro",
         "stop listening"
       ],
       "action": { "type": "cancel_listen" },

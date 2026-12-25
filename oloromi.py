@@ -71,10 +71,17 @@ def match_command(transcript: str):
     best_cmd = None
     best_score = 0
     best_phrase = ""
+    transcript_words = len(transcript.split())
 
     for cmd in commands:
         for phrase in cmd["phrases"]:
             score = fuzz.token_set_ratio(transcript, phrase.lower())
+            phrase_words = len(phrase.split())
+            if phrase_words == 1:
+                if transcript_words > 1:
+                    score = max(0, score - 15)
+                elif score < 90:
+                    continue
             if score > best_score:
                 best_score = score
                 best_cmd = cmd

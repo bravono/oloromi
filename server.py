@@ -164,9 +164,16 @@ def extract_command_after_wake(transcript: str) -> tuple[bool, str]:
 
 def match_command(transcript: str):
     best_cmd, best_score, best_phrase = None, 0, ""
+    transcript_words = len(transcript.split())
     for cmd in commands:
         for phrase in cmd["phrases"]:
             score = fuzz.token_set_ratio(transcript, phrase.lower())
+            phrase_words = len(phrase.split())
+            if phrase_words == 1:
+                if transcript_words > 1:
+                    score = max(0, score - 15)
+                elif score < 90:
+                    continue
             if score > best_score:
                 best_cmd, best_score, best_phrase = cmd, score, phrase
     return best_cmd, best_score, best_phrase
@@ -190,6 +197,10 @@ def execute_action(action: dict):
         open_blender()
     elif kind == "open_url" and action["target"] == "lesson_home":
         webbrowser.open("https://www.braveworkstudio.com")
+    elif kind == "tts_read_active_page":
+        print("[Action] Read page aloud triggered.")
+    elif kind == "cancel_listen":
+        print("[Action] Cancelled.")
 
 
 def on_key_event(event):
@@ -298,6 +309,7 @@ def voice_worker():
 
         transcript = command_text
         cmd, score, phrase = match_command(transcript)
+        print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score})")
         if not cmd or score < MID_CONFIDENCE:
             emit({
                 "type": "result",
