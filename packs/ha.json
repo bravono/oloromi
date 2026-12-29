@@ -253,6 +253,39 @@
       "reply_audio": "audio/ha/mute.wav"
     },
     {
+      "id": "media.volume_up",
+      "category": "media",
+      "label_ha": "Ƙara sauti",
+      "phrases": [
+        "ƙara sauti",
+        "kara sauti",
+        "ƙara murya",
+        "kara murya",
+        "make it louder",
+        "volume up"
+      ],
+      "action": { "type": "hotkey", "keys": ["volumeup"] },
+      "confirm_required": false,
+      "reply_ha": "An ƙara sauti.",
+      "reply_audio": "audio/ha/volume_up.wav"
+    },
+    {
+      "id": "media.volume_down",
+      "category": "media",
+      "label_ha": "Rage sauti",
+      "phrases": [
+        "rage sauti",
+        "rage murya",
+        "sassauta murya",
+        "make it quieter",
+        "volume down"
+      ],
+      "action": { "type": "hotkey", "keys": ["volumedown"] },
+      "confirm_required": false,
+      "reply_ha": "An rage sauti.",
+      "reply_audio": "audio/ha/volume_down.wav"
+    },
+    {
       "id": "view.scroll_up",
       "category": "viewport",
       "label_ha": "Ja sama",
