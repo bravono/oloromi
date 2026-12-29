@@ -125,6 +125,42 @@ def normalize_text(text: str) -> str:
     return re.sub(r"\s+", " ", clean_text)
 
 
+def speak_text(text: str):
+    """Speak text aloud asynchronously using Windows SpeechSynthesizer."""
+    if not text:
+        return
+    safe_text = text.replace("'", "''")
+    ps_cmd = (
+        "Add-Type -AssemblyName System.Speech; "
+        "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
+        f"$s.Speak('{safe_text}')"
+    )
+    try:
+        subprocess.Popen(
+            ["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps_cmd],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+    except Exception as exc:
+        print(f"[TTS] Could not speak: {exc}")
+
+
+AFFIRMATIVE_WORDS = {"eh", "e", "ee", "to", "tabbas", "yes", "yeah", "ok", "okay", "confirm"}
+NEGATIVE_WORDS = {"a'a", "aa", "a", "babu", "bari", "dakata", "no", "nope", "cancel", "stop"}
+
+
+def parse_confirmation(transcript: str) -> str | None:
+    """Return 'yes', 'no', or None for a spoken confirmation reply."""
+    tokens = normalize_text(transcript).split()
+    if not tokens:
+        return None
+    if any(t in AFFIRMATIVE_WORDS for t in tokens):
+        return "yes"
+    if any(t in NEGATIVE_WORDS for t in tokens):
+        return "no"
+    return None
+
+
 def match_command(transcript: str):
     best_cmd, best_score, best_phrase = None, 0, ""
     transcript_words = len(transcript.split())
@@ -159,9 +195,8 @@ def execute_action(action: dict) -> bool:
         print("[Action] Read page aloud triggered.")
         return True
     elif kind == "cancel_listen":
-        global pending_confirm, awake_until
+        global pending_confirm
         pending_confirm = None
-        awake_until = 0.0
         print("[Action] Cancelled.")
         return True
     elif kind == "show_help":
@@ -269,6 +304,27 @@ def voice_worker():
         if not transcript:
             emit({"type": "state", "state": "idle"})
             continue
+
+        if pending_confirm:
+            decision = parse_confirmation(transcript)
+            if decision == "yes":
+                cmd = pending_confirm
+                pending_confirm = None
+                ok = execute_action(cmd["action"])
+                speak_text(cmd["reply_ha"])
+                emit({
+                    "type": "result",
+                    "state": "executed" if ok else "error",
+                    "transcript": transcript,
+                    "matched": cmd["label_ha"],
+                    "message": cmd["reply_ha"] if ok else f"Could not execute {cmd['label_ha']}.",
+                })
+                continue
+            if decision == "no":
+                pending_confirm = None
+                speak_text("An soke.")
+                emit({"type": "state", "state": "idle"})
+                continue
         cmd, score, phrase = match_command(transcript)
         print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score})")
         if not cmd or score < MID_CONFIDENCE:
@@ -283,6 +339,8 @@ def voice_worker():
 
         if score < HIGH_CONFIDENCE or cmd.get("confirm_required"):
             pending_confirm = cmd
+            prompt_msg = meta["default_confirmation_prompt"].format(label=cmd["label_ha"])
+            speak_text(prompt_msg)
             emit({
                 "type": "result",
                 "state": "confirm",
@@ -290,7 +348,7 @@ def voice_worker():
                 "matched": cmd["label_ha"],
                 "phrase": phrase,
                 "score": score,
-                "message": meta["default_confirmation_prompt"].format(label=cmd["label_ha"]),
+                "message": prompt_msg,
             })
             continue
 

@@ -77,6 +77,15 @@ class TestHausaCommands(unittest.TestCase):
     def test_close_window_requires_confirmation(self):
         self.assertTrue(self.by_id["nav.close_window"].get("confirm_required"))
 
+    def test_parse_confirmation_hausa_and_english(self):
+        from server import parse_confirmation
+
+        for phrase in ("eh", "to", "tabbas", "yes", "ok"):
+            self.assertEqual(parse_confirmation(phrase), "yes")
+        for phrase in ("aa", "babu", "bari", "no", "cancel"):
+            self.assertEqual(parse_confirmation(phrase), "no")
+        self.assertIsNone(parse_confirmation("bude blender"))
+
 
 if __name__ == "__main__":
     unittest.main()
