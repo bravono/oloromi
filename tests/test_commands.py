@@ -86,6 +86,21 @@ class TestHausaCommands(unittest.TestCase):
             self.assertEqual(parse_confirmation(phrase), "no")
         self.assertIsNone(parse_confirmation("bude blender"))
 
+    def test_read_active_page_speaks_clipboard_text(self):
+        from unittest.mock import patch
+        import server
+
+        with (
+            patch.object(server.pyautogui, "hotkey") as mock_hotkey,
+            patch.object(server.subprocess, "check_output", return_value="Hello lesson page"),
+            patch.object(server, "speak_text") as mock_speak,
+        ):
+            ok = server.execute_action({"type": "tts_read_active_page"})
+
+        self.assertTrue(ok)
+        self.assertEqual(mock_hotkey.call_count, 2)
+        mock_speak.assert_called_once_with("Hello lesson page")
+
 
 if __name__ == "__main__":
     unittest.main()

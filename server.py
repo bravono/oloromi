@@ -178,6 +178,26 @@ def match_command(transcript: str):
     return best_cmd, best_score, best_phrase
 
 
+def read_active_page() -> bool:
+    """Copy active page text to clipboard and speak it aloud."""
+    try:
+        pyautogui.hotkey("ctrl", "a")
+        time.sleep(0.05)
+        pyautogui.hotkey("ctrl", "c")
+        time.sleep(0.1)
+        text = subprocess.check_output(
+            ["powershell", "-NoProfile", "-Command", "Get-Clipboard"],
+            text=True,
+            timeout=2,
+        ).strip()
+        if text:
+            speak_text(text[:1500])
+            return True
+    except Exception as exc:
+        print(f"[TTS] Could not read active page: {exc}")
+    return False
+
+
 def execute_action(action: dict) -> bool:
     kind = action["type"]
     if kind == "hotkey":
@@ -192,8 +212,7 @@ def execute_action(action: dict) -> bool:
         webbrowser.open("https://www.braveworkstudio.com")
         return True
     elif kind == "tts_read_active_page":
-        print("[Action] Read page aloud triggered.")
-        return True
+        return read_active_page()
     elif kind == "cancel_listen":
         global pending_confirm
         pending_confirm = None
