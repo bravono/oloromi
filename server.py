@@ -29,16 +29,6 @@ SAMPLE_RATE = 16000
 PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
 MID_CONFIDENCE = 55
-WAKE_WORDS = {"oloro",
-    "olorun",
-    "aloro",
-    "oro",
-    "lora",
-    "moro",
-    "aura",
-    "a",}
-WAKE_WINDOW_SEC = 4.0
-awake_until = 0.0
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 cloud_client = (
     OpenAI(base_url="https://api.groq.com/openai/v1", api_key=GROQ_API_KEY, timeout=2.5)
@@ -133,34 +123,6 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
 def normalize_text(text: str) -> str:
     clean_text = re.sub(r"[^\w\s]", "", text).strip().lower()
     return re.sub(r"\s+", " ", clean_text)
-
-
-def extract_command_after_wake(transcript: str) -> tuple[bool, str]:
-    """
-    Returns (woke_or_awake, command_text).
-    - If transcript starts with a wake word, strip it and return the remainder.
-    - If already inside the active wake window, return the whole transcript as command_text.
-    - If ONLY the wake word was spoken, arm the wake window and return (True, "").
-    """
-    global awake_until
-    cleaned = normalize_text(transcript)
-    if not cleaned:
-        return False, ""
-
-    tokens = cleaned.split()
-    if tokens[0] in WAKE_WORDS:
-        remainder = " ".join(tokens[1:]).strip()
-        if remainder:
-            awake_until = 0.0
-            return True, remainder
-        awake_until = time.monotonic() + WAKE_WINDOW_SEC
-        return True, ""
-
-    if time.monotonic() <= awake_until:
-        awake_until = 0.0
-        return True, cleaned
-
-    return False, ""
 
 
 def match_command(transcript: str):
@@ -303,15 +265,10 @@ def voice_worker():
             emit({"type": "state", "state": "idle"})
             continue
 
-        woke, command_text = extract_command_after_wake(transcript)
-        if not woke:
+        transcript = normalize_text(transcript)
+        if not transcript:
             emit({"type": "state", "state": "idle"})
             continue
-        if not command_text:
-            emit({"type": "state", "state": "idle"})
-            continue
-
-        transcript = command_text
         cmd, score, phrase = match_command(transcript)
         print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score})")
         if not cmd or score < MID_CONFIDENCE:
