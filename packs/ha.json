@@ -395,12 +395,33 @@
         "daina sauraro",
         "barshi",
         "soke sauraro",
-        "stop listening"
+        "stop listening",
+        "stop",
+        "cancel",
+        "soke"
       ],
       "action": { "type": "cancel_listen" },
       "confirm_required": false,
       "reply_ha": "To, an daina.",
       "reply_audio": "audio/ha/cancel.wav"
+    },
+    {
+      "id": "system.help",
+      "category": "system",
+      "label_ha": "Taimako (Help)",
+      "phrases": [
+        "help",
+        "what can i say",
+        "taimako",
+        "me zan iya fada",
+        "me za ka iya yi",
+        "show help",
+        "commands"
+      ],
+      "action": { "type": "show_help" },
+      "confirm_required": false,
+      "reply_ha": "Ga abubuwan da za ka iya faɗa.",
+      "reply_audio": "audio/ha/help.wav"
     }
   ]
 }

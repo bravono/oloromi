@@ -197,7 +197,12 @@ def execute_action(action: dict) -> bool:
         print("[Action] Read page aloud triggered.")
         return True
     elif kind == "cancel_listen":
+        global pending_confirm, awake_until
+        pending_confirm = None
+        awake_until = 0.0
         print("[Action] Cancelled.")
+        return True
+    elif kind == "show_help":
         return True
     return False
 
@@ -333,7 +338,27 @@ def voice_worker():
             continue
 
         ok = execute_action(cmd["action"])
-        if not ok and cmd["action"].get("type") == "launch_app":
+        if cmd["action"].get("type") == "show_help":
+            help_items = [
+                {
+                    "id": c["id"],
+                    "label": c.get("label_ha", c["id"]),
+                    "phrases": c.get("phrases", [])[:2],
+                }
+                for c in commands
+            ]
+            emit({
+                "type": "result",
+                "state": "help",
+                "transcript": transcript,
+                "matched": cmd["label_ha"],
+                "phrase": phrase,
+                "score": score,
+                "message": cmd["reply_ha"],
+                "message_en": "Here is what you can say:",
+                "commands": help_items,
+            })
+        elif not ok and cmd["action"].get("type") == "launch_app":
             target = cmd["action"]["target"]
             app_names = {
                 "blender": "Blender",

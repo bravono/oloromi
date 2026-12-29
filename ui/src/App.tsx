@@ -1,7 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 
-type Status = "idle" | "listening" | "processing" | "executed" | "confirm" | "retry" | "error";
+type Status = "idle" | "listening" | "processing" | "executed" | "confirm" | "retry" | "error" | "help";
 type Lang = "ha" | "en";
+
+interface HelpCommand {
+  id: string;
+  label: string;
+  phrases: string[];
+}
 
 interface WsEvent {
   type: string;
@@ -14,6 +20,7 @@ interface WsEvent {
   message_en?: string;
   instructions_ha?: string;
   instructions_en?: string;
+  commands?: HelpCommand[];
   language?: string;
 }
 
@@ -27,6 +34,7 @@ export default function App() {
   const [messageEn, setMessageEn] = useState<string>("");
   const [instructionsHa, setInstructionsHa] = useState<string>("");
   const [instructionsEn, setInstructionsEn] = useState<string>("");
+  const [helpCommands, setHelpCommands] = useState<HelpCommand[]>([]);
   const [lang, setLang] = useState<Lang>("ha");
   const wsRef = useRef<WebSocket | null>(null);
 
@@ -51,6 +59,7 @@ export default function App() {
         setMessageEn(data.message_en ?? "");
         setInstructionsHa(data.instructions_ha ?? "");
         setInstructionsEn(data.instructions_en ?? "");
+        setHelpCommands(data.commands ?? []);
       }
     };
 
@@ -69,6 +78,7 @@ export default function App() {
     confirm: "#f59e0b",
     retry: "#ef4444",
     error: "#dc2626",
+    help: "#3b82f6",
   };
 
   return (
@@ -198,6 +208,31 @@ export default function App() {
             lineHeight: 1.5,
           }}>
             {lang === "en" ? instructionsEn : instructionsHa}
+          </div>
+        )}
+
+        {/* Help Command List */}
+        {status === "help" && helpCommands.length > 0 && (
+          <div style={{
+            background: "#0f172a",
+            border: "1px solid #334155",
+            borderRadius: 10,
+            padding: 10,
+            marginTop: 10,
+            maxHeight: 220,
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: 8,
+          }}>
+            {helpCommands.map((c) => (
+              <div key={c.id} style={{ fontSize: 12, borderBottom: "1px solid #1e293b", paddingBottom: 6 }}>
+                <div style={{ fontWeight: 600, color: "#93c5fd" }}>{c.label}</div>
+                <div style={{ color: "#94a3b8", marginTop: 2 }}>
+                  {c.phrases.map((p) => `"${p}"`).join(" • ")}
+                </div>
+              </div>
+            ))}
           </div>
         )}
 
