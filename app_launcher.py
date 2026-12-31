@@ -230,7 +230,7 @@ def launch_app(target: str) -> bool:
     key = _normalize_target(target)
     if key == "browser":
         print("[DEBUG] Launching default browser.")
-        return bool(webbrowser.open("about:blank"))
+        return bool(webbrowser.open("https://www.google.com"))
 
     spec = APP_SPECS.get(key)
     label = spec.name if spec else target

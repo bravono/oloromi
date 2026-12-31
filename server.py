@@ -18,6 +18,9 @@ import pyautogui
 import sounddevice as sd
 import soundfile as sf
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel
+import urllib.request
+import urllib.error
 from faster_whisper import WhisperModel
 from openai import OpenAI
 from rapidfuzz import fuzz
@@ -30,9 +33,16 @@ PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
 MID_CONFIDENCE = 55
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
 cloud_client = (
     OpenAI(base_url="https://api.groq.com/openai/v1", api_key=GROQ_API_KEY, timeout=2.5)
     if GROQ_API_KEY
+    else None
+)
+openrouter_client = (
+    OpenAI(base_url="https://openrouter.ai/api/v1", api_key=OPENROUTER_API_KEY, timeout=4.0)
+    if OPENROUTER_API_KEY
     else None
 )
 
@@ -145,6 +155,21 @@ def speak_text(text: str):
         print(f"[TTS] Could not speak: {exc}")
 
 
+def play_reply(text: str, audio_path: str | None = None):
+    """Play a pre-recorded WAV file if it exists; otherwise fall back to TTS."""
+    if audio_path and Path(audio_path).is_file():
+        def _play():
+            try:
+                data, sr = sf.read(audio_path, dtype="float32")
+                sd.play(data, sr)
+            except Exception as exc:
+                print(f"[Audio] Could not play {audio_path}: {exc}")
+                speak_text(text)
+        threading.Thread(target=_play, daemon=True).start()
+        return
+    speak_text(text)
+
+
 AFFIRMATIVE_WORDS = {"eh", "e", "ee", "to", "tabbas", "yes", "yeah", "ok", "okay", "confirm"}
 NEGATIVE_WORDS = {"a'a", "aa", "a", "babu", "bari", "dakata", "no", "nope", "cancel", "stop"}
 
@@ -178,6 +203,58 @@ def match_command(transcript: str):
     return best_cmd, best_score, best_phrase
 
 
+recent_activities: list[str] = []
+
+
+def ai_guess_command(transcript: str) -> tuple[dict | None, int, str]:
+    """Use OpenRouter free AI to guess the intended command using recent activity context."""
+    if not openrouter_client or not transcript.strip():
+        return None, 0, ""
+    cmd_summary = [
+        {"id": c["id"], "label": c.get("label_ha", ""), "phrases": c.get("phrases", [])[:3]}
+        for c in commands
+    ]
+    activity_ctx = ", ".join(recent_activities[-5:]) if recent_activities else "none"
+    try:
+        res = openrouter_client.chat.completions.create(
+            model=OPENROUTER_MODEL,
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You map noisy Hausa/English voice transcripts to one of the available commands, "
+                        "considering the user's recent activities. "
+                        "Respond ONLY with JSON: {\"command_id\": \"<id or null>\", \"confidence\": <0-100>}."
+                    ),
+                },
+                {
+                    "role": "user",
+                    "content": (
+                        f"Recent activities: {activity_ctx}\n"
+                        f"Transcript: {transcript!r}\n"
+                        f"Commands: {json.dumps(cmd_summary, ensure_ascii=False)}"
+                    ),
+                },
+            ],
+            temperature=0.0,
+            max_tokens=60,
+        )
+        raw = (res.choices[0].message.content or "").strip()
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if not match:
+            return None, 0, ""
+        parsed = json.loads(match.group(0))
+        cid = parsed.get("command_id")
+        conf = int(parsed.get("confidence", 0))
+        if cid:
+            for c in commands:
+                if c["id"] == cid:
+                    return c, max(0, min(100, conf)), "ai_guess"
+    except Exception as exc:
+        print(f"[AI] OpenRouter guess failed: {exc}")
+    return None, 0, ""
+
+
 def read_active_page() -> bool:
     """Copy active page text to clipboard and speak it aloud."""
     try:
@@ -209,7 +286,10 @@ def execute_action(action: dict) -> bool:
     elif kind == "launch_app":
         return launch_app(action["target"])
     elif kind == "open_url" and action["target"] == "lesson_home":
-        webbrowser.open("https://www.braveworkstudio.com")
+        webbrowser.open("https://www.braveworkstudio.com/user/dashboard?tab=courses")
+        return True
+    elif kind == "open_url" and action["target"] == "course_page":
+        webbrowser.open("https://www.braveworkstudio.com/academy/courses")
         return True
     elif kind == "tts_read_active_page":
         return read_active_page()
@@ -330,7 +410,7 @@ def voice_worker():
                 cmd = pending_confirm
                 pending_confirm = None
                 ok = execute_action(cmd["action"])
-                speak_text(cmd["reply_ha"])
+                play_reply(cmd["reply_ha"], cmd.get("reply_audio"))
                 emit({
                     "type": "result",
                     "state": "executed" if ok else "error",
@@ -341,11 +421,18 @@ def voice_worker():
                 continue
             if decision == "no":
                 pending_confirm = None
-                speak_text("An soke.")
+                play_reply("An soke.", "audio/ha/undo.wav")
                 emit({"type": "state", "state": "idle"})
                 continue
+        match_type = "fuzzy"
         cmd, score, phrase = match_command(transcript)
-        print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score})")
+        if not cmd or score < MID_CONFIDENCE:
+            ai_cmd, ai_score, ai_phrase = ai_guess_command(transcript)
+            if ai_cmd and ai_score >= MID_CONFIDENCE:
+                cmd, score, phrase = ai_cmd, ai_score, ai_phrase
+                match_type = "ai"
+        save_speech_sample(audio, SAMPLE_RATE, transcript, cmd["id"] if cmd else None, score, source)
+        print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score}, {match_type})")
         if not cmd or score < MID_CONFIDENCE:
             emit({
                 "type": "result",
@@ -359,19 +446,28 @@ def voice_worker():
         if score < HIGH_CONFIDENCE or cmd.get("confirm_required"):
             pending_confirm = cmd
             prompt_msg = meta["default_confirmation_prompt"].format(label=cmd["label_ha"])
-            speak_text(prompt_msg)
+            play_reply(prompt_msg, "audio/ha/confirm_prefix.wav")
             emit({
                 "type": "result",
                 "state": "confirm",
                 "transcript": transcript,
                 "matched": cmd["label_ha"],
+                "match_type": match_type,
                 "phrase": phrase,
                 "score": score,
                 "message": prompt_msg,
             })
             continue
 
-        ok = execute_action(cmd["action"])
+        if cmd["action"].get("type") == "open_my_courses":
+            webbrowser.open("https://www.braveworkstudio.com/user/dashboard?tab=courses")
+            ok = True
+        else:
+            ok = execute_action(cmd["action"])
+
+        recent_activities.append(cmd["id"])
+        if len(recent_activities) > 20:
+            recent_activities.pop(0)
         if cmd["action"].get("type") == "show_help":
             help_items = [
                 {
@@ -431,14 +527,17 @@ def voice_worker():
                 ),
             })
         else:
+            if ok:
+                play_reply(cmd["reply_ha"], cmd.get("reply_audio"))
             emit({
                 "type": "result",
-                "state": "executed",
+                "state": "executed" if ok else "error",
                 "transcript": transcript,
                 "matched": cmd["label_ha"],
+                "match_type": match_type,
                 "phrase": phrase,
                 "score": score,
-                "message": cmd["reply_ha"],
+                "message": cmd["reply_ha"] if ok else f"Could not execute {cmd['label_ha']}.",
             })
 
 
@@ -471,6 +570,138 @@ async def on_shutdown():
             stream.close()
 
 
+SPEECH_DATA_DIR = Path(os.getenv("SPEECH_DATA_DIR", "data/speech"))
+AUTH_URLS = {
+    "prod": "https://www.braveworkstudio.com/api",
+    "dev": "https://dev.braveworkstudio.com/api",
+}
+auth_session: dict = {"authenticated": False, "env": "prod", "email": None, "token": None}
+
+
+def save_speech_sample(
+    audio: np.ndarray,
+    sample_rate: int,
+    transcript: str,
+    matched_id: str | None,
+    score: int,
+    source: str,
+):
+    """Save recorded audio and transcript metadata for speech data collection."""
+    try:
+        SPEECH_DATA_DIR.mkdir(parents=True, exist_ok=True)
+        ts = int(time.time() * 1000)
+        wav_name = f"sample_{ts}.wav"
+        wav_path = SPEECH_DATA_DIR / wav_name
+        sf.write(str(wav_path), audio, sample_rate)
+        entry = {
+            "timestamp": ts,
+            "file": wav_name,
+            "transcript": transcript,
+            "matched_id": matched_id,
+            "score": score,
+            "source": source,
+        }
+        with open(SPEECH_DATA_DIR / "metadata.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    except Exception as exc:
+        print(f"[DataCollection] Failed to save sample: {exc}")
+
+
+class LoginRequest(BaseModel):
+    email: str
+    password: str
+    env: str = "prod"
+
+
+@app.get("/api/auth/status")
+async def get_auth_status():
+    return {
+        "authenticated": auth_session["authenticated"],
+        "env": auth_session["env"],
+        "email": auth_session["email"],
+    }
+
+
+@app.post("/api/auth/login")
+async def auth_login(req: LoginRequest):
+    base_url = AUTH_URLS.get(req.env, AUTH_URLS["prod"])
+    payload = json.dumps({"email": req.email, "password": req.password}).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base_url}/auth/login",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            token = body.get("token") or body.get("access_token") or "session"
+            auth_session.update({"authenticated": True, "env": req.env, "email": req.email, "token": token})
+            return {"ok": True, "env": req.env, "email": req.email}
+    except urllib.error.HTTPError as exc:
+        return {"ok": False, "error": f"HTTP {exc.code}: {exc.reason}"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+class SignupRequest(BaseModel):
+    name: str = ""
+    email: str
+    password: str
+    env: str = "prod"
+
+
+def fetch_enrolled_courses() -> int | None:
+    """Return count of enrolled courses for the signed-in user, or None if unavailable."""
+    if not auth_session["authenticated"] or not auth_session.get("token"):
+        return None
+    base_url = AUTH_URLS.get(auth_session["env"], AUTH_URLS["prod"])
+    request = urllib.request.Request(
+        f"{base_url}/user/courses",
+        headers={"Authorization": f"Bearer {auth_session['token']}"},
+        method="GET",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+            if isinstance(data, list):
+                return len(data)
+            if isinstance(data, dict):
+                courses = data.get("courses") or data.get("data") or []
+                return len(courses) if isinstance(courses, list) else None
+    except Exception:
+        return None
+    return None
+
+
+@app.post("/api/auth/signup")
+async def auth_signup(req: SignupRequest):
+    base_url = AUTH_URLS.get(req.env, AUTH_URLS["prod"])
+    payload = json.dumps({"name": req.name, "email": req.email, "password": req.password}).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base_url}/auth/register",
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=8) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+            token = body.get("token") or body.get("access_token") or "session"
+            auth_session.update({"authenticated": True, "env": req.env, "email": req.email, "token": token})
+            return {"ok": True, "env": req.env, "email": req.email}
+    except urllib.error.HTTPError as exc:
+        return {"ok": False, "error": f"HTTP {exc.code}: {exc.reason}"}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+@app.post("/api/auth/logout")
+async def auth_logout():
+    auth_session.update({"authenticated": False, "email": None, "token": None})
+    return {"ok": True}
+
+
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):
     global pending_confirm
@@ -495,5 +726,21 @@ async def websocket_endpoint(ws: WebSocket):
             elif msg.get("action") == "cancel":
                 pending_confirm = None
                 await broadcast({"type": "state", "state": "idle"})
+            elif msg.get("action") == "help":
+                help_items = [
+                    {
+                        "id": c["id"],
+                        "label": c.get("label_ha", c["id"]),
+                        "phrases": c.get("phrases", [])[:2],
+                    }
+                    for c in commands
+                ]
+                await ws.send_json({
+                    "type": "result",
+                    "state": "help",
+                    "message": "Ga abubuwan da za ka iya faɗa:",
+                    "message_en": "Here is what you can say:",
+                    "commands": help_items,
+                })
     except WebSocketDisconnect:
         clients.discard(ws)

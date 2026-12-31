@@ -16,6 +16,7 @@ interface WsEvent {
   transcript?: string;
   matched?: string;
   score?: number;
+  match_type?: "fuzzy" | "ai";
   message?: string;
   message_en?: string;
   instructions_ha?: string;
@@ -29,6 +30,7 @@ export default function App() {
   const [level, setLevel] = useState(0);
   const [transcript, setTranscript] = useState("Hold Right Ctrl & speak Hausa...");
   const [matched, setMatched] = useState<string | null>(null);
+  const [matchType, setMatchType] = useState<"fuzzy" | "ai">("fuzzy");
   const [score, setScore] = useState<number>(0);
   const [message, setMessage] = useState<string>("");
   const [messageEn, setMessageEn] = useState<string>("");
@@ -36,7 +38,25 @@ export default function App() {
   const [instructionsEn, setInstructionsEn] = useState<string>("");
   const [helpCommands, setHelpCommands] = useState<HelpCommand[]>([]);
   const [lang, setLang] = useState<Lang>("ha");
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup">("login");
+  const [authEnv, setAuthEnv] = useState<"prod" | "dev">("prod");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authUser, setAuthUser] = useState<string | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
+
+  useEffect(() => {
+    fetch("http://127.0.0.1:8765/api/auth/status")
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.authenticated && d.email) setAuthUser(d.email);
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     const ws = new WebSocket("ws://127.0.0.1:8765/ws");
@@ -54,6 +74,7 @@ export default function App() {
         setLevel(0);
         if (data.transcript) setTranscript(data.transcript);
         setMatched(data.matched ?? null);
+        setMatchType(data.match_type ?? "fuzzy");
         setScore(data.score ?? 0);
         setMessage(data.message ?? "");
         setMessageEn(data.message_en ?? "");
@@ -66,8 +87,43 @@ export default function App() {
     return () => ws.close();
   }, []);
 
-  const sendAction = (action: "confirm" | "cancel") => {
+  const sendAction = (action: "confirm" | "cancel" | "help") => {
     wsRef.current?.send(JSON.stringify({ action }));
+  };
+
+  const handleAuthSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      const endpoint = authMode === "login" ? "/api/auth/login" : "/api/auth/signup";
+      const payload =
+        authMode === "login"
+          ? { email: authEmail, password: authPassword, env: authEnv }
+          : { name: authName, email: authEmail, password: authPassword, env: authEnv };
+      const res = await fetch(`http://127.0.0.1:8765${endpoint}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        setAuthUser(data.email || authEmail);
+        setShowAuth(false);
+        setAuthPassword("");
+      } else {
+        setAuthError(data.error || "Authentication failed");
+      }
+    } catch {
+      setAuthError("Could not reach local server");
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    await fetch("http://127.0.0.1:8765/api/auth/logout", { method: "POST" }).catch(() => {});
+    setAuthUser(null);
   };
 
   const badgeColor: Record<Status, string> = {
@@ -93,7 +149,6 @@ export default function App() {
       padding: 16,
     }}>
       <div style={{
-        width: 380,
         background: "#1e293b",
         border: "1px solid #334155",
         borderRadius: 16,
@@ -107,6 +162,40 @@ export default function App() {
             <div style={{ fontSize: 12, color: "#94a3b8" }}>Hausa Pack • Oní ọ̀rọ̀ mi</div>
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => (authUser ? handleLogout() : setShowAuth((v) => !v))}
+              title={authUser ? `Signed in as ${authUser} (click to sign out)` : "Sign in or Sign up"}
+              style={{
+                padding: "4px 8px",
+                borderRadius: 999,
+                border: "1px solid #475569",
+                background: authUser ? "#065f46" : "#0f172a",
+                color: "#e2e8f0",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {authUser ? "Sign Out" : "Sign In"}
+            </button>
+            <button
+              type="button"
+              onClick={() => sendAction("help")}
+              title="Show available commands"
+              style={{
+                padding: "4px 8px",
+                borderRadius: 999,
+                border: "1px solid #475569",
+                background: status === "help" ? "#1d4ed8" : "#0f172a",
+                color: "#e2e8f0",
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              Help ?
+            </button>
             <button
               type="button"
               onClick={() => setLang((prev) => (prev === "ha" ? "en" : "ha"))}
@@ -137,6 +226,139 @@ export default function App() {
             </span>
           </div>
         </div>
+
+        {/* Auth Panel */}
+        {showAuth && !authUser && (
+          <form
+            onSubmit={handleAuthSubmit}
+            style={{
+              background: "#0f172a",
+              border: "1px solid #334155",
+              borderRadius: 10,
+              padding: 12,
+              marginBottom: 14,
+              display: "flex",
+              flexDirection: "column",
+              gap: 8,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("login")}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: authMode === "login" ? "#2563eb" : "#1e293b",
+                    color: "#f8fafc",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAuthMode("signup")}
+                  style={{
+                    padding: "3px 8px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: authMode === "signup" ? "#2563eb" : "#1e293b",
+                    color: "#f8fafc",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign Up
+                </button>
+              </div>
+              <select
+                value={authEnv}
+                onChange={(e) => setAuthEnv(e.target.value as "prod" | "dev")}
+                style={{
+                  background: "#1e293b",
+                  color: "#e2e8f0",
+                  border: "1px solid #475569",
+                  borderRadius: 6,
+                  padding: "2px 6px",
+                  fontSize: 11,
+                }}
+              >
+                <option value="prod">Prod</option>
+                <option value="dev">Dev</option>
+              </select>
+            </div>
+            {authMode === "signup" && (
+              <input
+                type="text"
+                placeholder="Full name"
+                value={authName}
+                onChange={(e) => setAuthName(e.target.value)}
+                required
+                style={{
+                  padding: "6px 8px",
+                  borderRadius: 6,
+                  border: "1px solid #334155",
+                  background: "#1e293b",
+                  color: "#f8fafc",
+                  fontSize: 12,
+                }}
+              />
+            )}
+            <input
+              type="email"
+              placeholder="Email"
+              value={authEmail}
+              onChange={(e) => setAuthEmail(e.target.value)}
+              required
+              style={{
+                padding: "6px 8px",
+                borderRadius: 6,
+                border: "1px solid #334155",
+                background: "#1e293b",
+                color: "#f8fafc",
+                fontSize: 12,
+              }}
+            />
+            <input
+              type="password"
+              placeholder="Password"
+              value={authPassword}
+              onChange={(e) => setAuthPassword(e.target.value)}
+              required
+              style={{
+                padding: "6px 8px",
+                borderRadius: 6,
+                border: "1px solid #334155",
+                background: "#1e293b",
+                color: "#f8fafc",
+                fontSize: 12,
+              }}
+            />
+            {authError && <div style={{ color: "#fca5a5", fontSize: 11 }}>{authError}</div>}
+            <button
+              type="submit"
+              disabled={authBusy}
+              style={{
+                padding: "7px 10px",
+                borderRadius: 6,
+                border: "none",
+                background: "#008751",
+                color: "#fff",
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+            >
+              {authBusy ? "Please wait..." : authMode === "login" ? "Sign In" : "Create Account"}
+            </button>
+          </form>
+        )}
 
         {/* Live Audio Bar */}
         <div style={{
@@ -170,8 +392,11 @@ export default function App() {
         {matched && (
           <div style={{ marginBottom: 12 }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-              <span style={{ color: "#cbd5e1" }}>Match: <strong>{matched}</strong></span>
-              <span style={{ color: score >= 78 ? "#4ade80" : "#fbbf24" }}>{score}%</span>
+              <span style={{ color: "#cbd5e1" }}>
+                {matchType === "ai" ? "AI Match: " : "Match: "}
+                <strong>{matched}</strong>
+              </span>
+              <span style={{ color: score >= 78 ? "#4ade80" : "#fbbf24" }}>{Math.round(score)}%</span>
             </div>
             <div style={{ height: 6, background: "#0f172a", borderRadius: 999, overflow: "hidden" }}>
               <div style={{

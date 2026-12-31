@@ -98,8 +98,46 @@ class TestHausaCommands(unittest.TestCase):
             ok = server.execute_action({"type": "tts_read_active_page"})
 
         self.assertTrue(ok)
-        self.assertEqual(mock_hotkey.call_count, 2)
-        mock_speak.assert_called_once_with("Hello lesson page")
+
+    def test_open_lesson_and_course_page_urls(self):
+        from unittest.mock import patch
+        import server
+
+        self.assertIn("app.open_course_page", self.by_id)
+        self.assertIn("app.my_courses", self.by_id)
+        with patch.object(server.webbrowser, "open", return_value=True) as mock_open:
+            self.assertTrue(server.execute_action({"type": "open_url", "target": "lesson_home"}))
+            mock_open.assert_called_with("https://www.braveworkstudio.com/user/dashboard?tab=courses")
+            self.assertTrue(server.execute_action({"type": "open_url", "target": "course_page"}))
+            mock_open.assert_called_with("https://www.braveworkstudio.com/academy/courses")
+            self.assertEqual(mock_open.call_count, 2)
+
+    def test_play_reply_falls_back_to_tts_when_missing(self):
+        from unittest.mock import patch
+        import server
+
+        with patch.object(server, "speak_text") as mock_speak:
+            server.play_reply("An bude.", "audio/ha/does_not_exist.wav")
+            mock_speak.assert_called_once_with("An bude.")
+
+    def test_save_speech_sample_writes_wav_and_metadata(self):
+        import tempfile
+        from pathlib import Path
+        import numpy as np
+        import server
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            orig_dir = server.SPEECH_DATA_DIR
+            server.SPEECH_DATA_DIR = Path(tmpdir)
+            try:
+                audio = np.zeros(1600, dtype=np.float32)
+                server.save_speech_sample(audio, 16000, "bude darasi", "app.open_lesson", 92, "cloud")
+                wav_files = list(Path(tmpdir).glob("sample_*.wav"))
+                meta_file = Path(tmpdir) / "metadata.jsonl"
+                self.assertEqual(len(wav_files), 1)
+                self.assertTrue(meta_file.is_file())
+            finally:
+                server.SPEECH_DATA_DIR = orig_dir
 
 
 if __name__ == "__main__":

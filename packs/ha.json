@@ -133,6 +133,36 @@
       "reply_audio": "audio/ha/open_lesson.wav"
     },
     {
+      "id": "app.open_course_page",
+      "category": "navigation",
+      "label_ha": "Buɗe shafin kwas",
+      "phrases": [
+        "buɗe shafin kwas",
+        "buɗe kwas",
+        "open course page",
+        "open courses"
+      ],
+      "action": { "type": "open_url", "target": "course_page" },
+      "confirm_required": false,
+      "reply_ha": "Ana buɗe shafin kwas yanzu.",
+      "reply_audio": "audio/ha/open_course_page.wav"
+    },
+    {
+      "id": "app.my_courses",
+      "category": "navigation",
+      "label_ha": "Kwasina",
+      "phrases": [
+        "kwasina",
+        "darussana",
+        "my courses",
+        "open my courses"
+      ],
+      "action": { "type": "open_my_courses" },
+      "confirm_required": false,
+      "reply_ha": "Ana buɗe kwasinka yanzu.",
+      "reply_audio": "audio/ha/open_lesson.wav"
+    },
+    {
       "id": "nav.next_step",
       "category": "navigation",
       "label_ha": "Gaba",

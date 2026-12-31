@@ -114,7 +114,7 @@ class TestAppLauncher(unittest.TestCase):
     def test_launch_default_browser_uses_webbrowser(self):
         with mock.patch("app_launcher.webbrowser.open", return_value=True) as open_mock:
             self.assertTrue(app_launcher.launch_app("browser"))
-            open_mock.assert_called_once_with("about:blank")
+            open_mock.assert_called_once_with("https://www.google.com")
 
     def test_named_browsers_glob_discovery(self):
         with tempfile.TemporaryDirectory() as tmpdir:

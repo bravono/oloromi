@@ -103,7 +103,9 @@ def execute_action(action: dict):
         launch_app(action["target"])
     elif kind == "open_url":
         if action["target"] == "lesson_home":
-            webbrowser.open("https://www.braveworkstudio.com")
+            webbrowser.open("https://www.braveworkstudio.com/user/dashboard?tab=courses")
+        elif action["target"] == "course_page":
+            webbrowser.open("https://www.braveworkstudio.com/academy/courses")
     elif kind == "tts_read_active_page":
         print("[Action] Read page aloud triggered (wire TTS here in Sprint 3).")
     elif kind == "cancel_listen":
