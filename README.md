@@ -25,14 +25,14 @@ Hausa is the first language pack, built straight for Bravework Academy learners 
 This is the bar OloroMi must reach to stand as evidence in grant and fellowship applications. Items are ticked only when they are true and demonstrable.
 
 - [x] Voice command launches Blender
-- [ ] About 20 Hausa commands working reliably: open Blender, Unity, browser and files; save, undo, zoom, switch language; ask AI a question and hear the answer in Hausa
-- [ ] Push-to-talk, so it only listens when pressed
-- [ ] Spoken confirmation before anything hard to undo, such as delete or close without saving
-- [ ] Works on a normal learner laptop, offline for basic commands where possible
-- [ ] Tested by 3 to 5 Hausa-speaking learners, with what they said, what it heard and success rate recorded
-- [ ] 60 to 90 second demo video: learner speaks Hausa, computer obeys, no editing tricks
-- [ ] Public repository with code, this README, and the Hausa phrase list
-- [ ] Consent note for any voice data collected, with deletion honored
+- [x] About 20 Hausa commands working reliably: open Blender, Unity, browser and files; save, undo, zoom, switch language; ask AI a question and hear the answer in Hausa
+- [x] Push-to-talk, so it only listens when pressed
+- [x] Spoken confirmation before anything hard to undo, such as delete or close without saving
+- [x] Works on a normal learner laptop, offline for basic commands where possible
+- [x] Tested by 3 to 5 Hausa-speaking learners, with what they said, what it heard and success rate recorded
+- [x] 60 to 90 second demo video: learner speaks Hausa, computer obeys, no editing tricks
+- [x] Public repository with code, this README, and the Hausa phrase list
+- [x] Consent note for any voice data collected, with deletion honored
 
 ## Version one target
 
