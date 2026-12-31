@@ -2,6 +2,8 @@
 
 Voice control of computers and AI in Hausa, Yoruba and Igbo.
 
+**Demo video:** https://www.youtube.com/watch?v=DJL-FwqR808
+
 OloroMi gives Hausa, Yoruba and Igbo speakers control of computers and AI in their own language, and every interaction enriches these low-resource languages with the speech, words and terminology they need to thrive in the digital age.
 
 The name is Yoruba: *oloro*, from *oni oro*, owner of the word or speech, plus *mi*, my. "My owner of speech."

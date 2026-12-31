@@ -1,0 +1,24 @@
+{"timestamp": 1798661092456, "file": "sample_1798661092456.wav", "transcript": "bouddhe kuwas", "matched_id": "app.open_course_page", "score": 72.72727272727272, "source": "cloud"}
+{"timestamp": 1798661165445, "file": "sample_1798661165445.wav", "transcript": "boudé koas su", "matched_id": "app.open_course_page", "score": 55.172413793103445, "source": "cloud"}
+{"timestamp": 1798703839337, "file": "sample_1798703839337.wav", "transcript": "bude browser", "matched_id": "open_browser", "score": 91.66666666666667, "source": "cloud"}
+{"timestamp": 1798703887506, "file": "sample_1798703887506.wav", "transcript": "bude shaafing kuas", "matched_id": "app.open_course_page", "score": 82.35294117647058, "source": "cloud"}
+{"timestamp": 1798704629641, "file": "sample_1798704629641.wav", "transcript": "kuma baya", "matched_id": "nav.prev_step", "score": 88.88888888888889, "source": "cloud"}
+{"timestamp": 1798704638959, "file": "sample_1798704638959.wav", "transcript": "ʻu te gaba", "matched_id": "nav.next_step", "score": 72.72727272727272, "source": "cloud"}
+{"timestamp": 1798704652135, "file": "sample_1798704652135.wav", "transcript": "ɪ", "matched_id": null, "score": 0, "source": "cloud"}
+{"timestamp": 1798704658031, "file": "sample_1798704658031.wav", "transcript": "ʊu ʊché gaba", "matched_id": "nav.next_step", "score": 72.72727272727272, "source": "cloud"}
+{"timestamp": 1798704688043, "file": "sample_1798704688043.wav", "transcript": "kuma baya", "matched_id": "nav.prev_step", "score": 88.88888888888889, "source": "cloud"}
+{"timestamp": 1798704704157, "file": "sample_1798704704157.wav", "transcript": "wuche gaba", "matched_id": "nav.next_step", "score": 94.73684210526315, "source": "cloud"}
+{"timestamp": 1798705513143, "file": "sample_1798705513143.wav", "transcript": "bude shafi ng kwasi", "matched_id": "app.open_course_page", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798705617365, "file": "sample_1798705617365.wav", "transcript": "uʔ", "matched_id": "media.mute", "score": 20.0, "source": "cloud"}
+{"timestamp": 1798705623776, "file": "sample_1798705623776.wav", "transcript": "auge めえ むをくな", "matched_id": "assist.read_page", "score": 38.46153846153846, "source": "cloud"}
+{"timestamp": 1798705640627, "file": "sample_1798705640627.wav", "transcript": "bude shafe nkwas", "matched_id": "app.open_course_page", "score": 81.25, "source": "cloud"}
+{"timestamp": 1798705818292, "file": "sample_1798705818292.wav", "transcript": "ʻgudu kuwa si na", "matched_id": "app.open_lesson", "score": 51.851851851851855, "source": "cloud"}
+{"timestamp": 1798705841811, "file": "sample_1798705841811.wav", "transcript": "bude kwaa sinaa", "matched_id": "app.open_course_page", "score": 70.96774193548387, "source": "cloud"}
+{"timestamp": 1798705870208, "file": "sample_1798705870208.wav", "transcript": "darussana", "matched_id": "app.my_courses", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798706053987, "file": "sample_1798706053987.wav", "transcript": "do ba ma do bi", "matched_id": "nav.prev_step", "score": 60.0, "source": "cloud"}
+{"timestamp": 1798707671766, "file": "sample_1798707671766.wav", "transcript": "you get it all we go", "matched_id": "media.volume_down", "score": 45.714285714285715, "source": "cloud"}
+{"timestamp": 1798707967633, "file": "sample_1798707967633.wav", "transcript": "buɗe blender", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798707981398, "file": "sample_1798707981398.wav", "transcript": "buɗe shafi quɑs", "matched_id": "app.open_course_page", "score": 77.41935483870968, "source": "cloud"}
+{"timestamp": 1798708081771, "file": "sample_1798708081771.wav", "transcript": "buɗe blender", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798708113034, "file": "sample_1798708113034.wav", "transcript": "bude shopping quɑs", "matched_id": "app.open_course_page", "score": 58.8235294117647, "source": "cloud"}
+{"timestamp": 1798708124609, "file": "sample_1798708124609.wav", "transcript": "愚", "matched_id": null, "score": 0, "source": "cloud"}
