@@ -32,9 +32,18 @@ SAMPLE_RATE = 16000
 PUSH_TO_TALK_KEY = "right ctrl"
 HIGH_CONFIDENCE = 78
 MID_CONFIDENCE = 55
+SUPPORTED_LANGUAGES = {"ha", "yo", "ig", "en"}
+active_language = "ha"  # "ha", "yo", "ig", "en", or "auto"
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
-OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", "meta-llama/llama-3.1-8b-instruct:free")
+OPENROUTER_MODELS = [
+    m for m in [
+        os.getenv("OPENROUTER_MODEL"),
+        "openrouter/free",
+        "google/gemma-3-4b-it:free",
+        "mistralai/mistral-7b-instruct:free",
+    ] if m
+]
 cloud_client = (
     OpenAI(base_url="https://api.groq.com/openai/v1", api_key=GROQ_API_KEY, timeout=2.5)
     if GROQ_API_KEY
@@ -99,27 +108,46 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
             buf.name = "cmd.wav"
             buf.seek(0)
 
-            res = cloud_client.audio.transcriptions.create(
-                model="whisper-large-v3-turbo",
-                file=buf,
-                language="ha",
-                prompt=initial_prompt,
-            )
+            kwargs = {
+                "model": "whisper-large-v3-turbo",
+                "file": buf,
+                "prompt": initial_prompt,
+            }
+            if active_language != "auto":
+                kwargs["language"] = active_language
+
+            res = cloud_client.audio.transcriptions.create(**kwargs)
             text = (res.text or "").strip().lower()
             print(f"[DEBUG] Raw transcript: {repr(text)}")
             if text:
                 return text, "cloud"
         except Exception as e:
             print(f"[Oloromi] Groq failed: {type(e).__name__}: {e}")
+            if "429" in str(e) or "RateLimitError" in type(e).__name__:
+                emit({
+                    "type": "result",
+                    "state": "error",
+                    "message": "Groq ya cika iyakar yau. Ana amfani da Whisper na kwamfuta.",
+                    "message_en": "Groq daily rate limit reached. Falling back to offline Whisper.",
+                })
 
     try:
-        segments, _ = model.transcribe(
+        lang_arg = None if active_language == "auto" else active_language
+        segments, info = model.transcribe(
             audio,
-            language="ha",
+            language=lang_arg,
             initial_prompt=initial_prompt,
             beam_size=3,
             vad_filter=True,
         )
+        if active_language == "auto" and info.language not in SUPPORTED_LANGUAGES:
+            segments, _ = model.transcribe(
+                audio,
+                language="en",
+                initial_prompt=initial_prompt,
+                beam_size=3,
+                vad_filter=True,
+            )
         text = " ".join(seg.text for seg in segments).strip().lower()
         print(f"[DEBUG] Raw transcript: {repr(text)}")
         return text, "offline"
@@ -133,6 +161,19 @@ def transcribe_audio(audio, sample_rate: int, initial_prompt: str) -> tuple[str,
 def normalize_text(text: str) -> str:
     clean_text = re.sub(r"[^\w\s]", "", text).strip().lower()
     return re.sub(r"\s+", " ", clean_text)
+
+
+def sanitize_transcript(text: str) -> str:
+    """Strip non-Latin/non-Nigerian characters (including IPA phonetic symbols) and collapse whitespace."""
+    cleaned = re.sub(r"[^a-zA-Z0-9\u00C0-\u017F\u0180-\u024F\u1E00-\u1EFF\s'\-.,?!]", " ", text)
+    # Remove IPA-like characters that slip through Latin Extended-B
+    cleaned = re.sub(r"[\u019A\u0250-\u02AF]", " ", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def is_valid_transcript(text: str) -> bool:
+    """Return True if text contains at least one standard letter or Nigerian character."""
+    return bool(re.search(r"[a-zA-Z0-9\u00C0-\u017F\u1E00-\u1EFF]", text))
 
 
 def speak_text(text: str):
@@ -215,43 +256,45 @@ def ai_guess_command(transcript: str) -> tuple[dict | None, int, str]:
         for c in commands
     ]
     activity_ctx = ", ".join(recent_activities[-5:]) if recent_activities else "none"
-    try:
-        res = openrouter_client.chat.completions.create(
-            model=OPENROUTER_MODEL,
-            messages=[
-                {
-                    "role": "system",
-                    "content": (
-                        "You map noisy Hausa/English voice transcripts to one of the available commands, "
-                        "considering the user's recent activities. "
-                        "Respond ONLY with JSON: {\"command_id\": \"<id or null>\", \"confidence\": <0-100>}."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": (
-                        f"Recent activities: {activity_ctx}\n"
-                        f"Transcript: {transcript!r}\n"
-                        f"Commands: {json.dumps(cmd_summary, ensure_ascii=False)}"
-                    ),
-                },
-            ],
-            temperature=0.0,
-            max_tokens=60,
-        )
-        raw = (res.choices[0].message.content or "").strip()
-        match = re.search(r"\{.*\}", raw, re.DOTALL)
-        if not match:
+    for model_name in OPENROUTER_MODELS:
+        try:
+            res = openrouter_client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": (
+                            "You map noisy Hausa/English voice transcripts to one of the available commands, "
+                            "considering the user's recent activities. "
+                            "Respond ONLY with JSON: {\"command_id\": \"<id or null>\", \"confidence\": <0-100>}."
+                        ),
+                    },
+                    {
+                        "role": "user",
+                        "content": (
+                            f"Recent activities: {activity_ctx}\n"
+                            f"Transcript: {transcript!r}\n"
+                            f"Commands: {json.dumps(cmd_summary, ensure_ascii=False)}"
+                        ),
+                    },
+                ],
+                temperature=0.0,
+                max_tokens=60,
+            )
+            raw = (res.choices[0].message.content or "").strip()
+            match = re.search(r"\{.*\}", raw, re.DOTALL)
+            if not match:
+                continue
+            parsed = json.loads(match.group(0))
+            cid = parsed.get("command_id")
+            conf = int(parsed.get("confidence", 0))
+            if cid:
+                for c in commands:
+                    if c["id"] == cid:
+                        return c, max(0, min(100, conf)), "ai_guess"
             return None, 0, ""
-        parsed = json.loads(match.group(0))
-        cid = parsed.get("command_id")
-        conf = int(parsed.get("confidence", 0))
-        if cid:
-            for c in commands:
-                if c["id"] == cid:
-                    return c, max(0, min(100, conf)), "ai_guess"
-    except Exception as exc:
-        print(f"[AI] OpenRouter guess failed: {exc}")
+        except Exception as exc:
+            print(f"[AI] OpenRouter ({model_name}) failed: {exc}")
     return None, 0, ""
 
 
@@ -282,6 +325,11 @@ def execute_action(action: dict) -> bool:
         return True
     elif kind == "scroll":
         pyautogui.scroll(action["amount"])
+        return True
+    elif kind == "zoom":
+        pyautogui.keyDown("ctrl")
+        pyautogui.scroll(action["amount"])
+        pyautogui.keyUp("ctrl")
         return True
     elif kind == "launch_app":
         return launch_app(action["target"])
@@ -392,16 +440,33 @@ def voice_worker():
 
         try:
             transcript, source = transcribe_audio(audio, SAMPLE_RATE, initial_prompt)
+            transcript = sanitize_transcript(transcript)
         except Exception:
             emit({"type": "state", "state": "idle"})
             continue
-        if not transcript:
-            emit({"type": "state", "state": "idle"})
+        if not transcript or not is_valid_transcript(transcript):
+            play_reply(meta["default_retry_prompt"], "audio/ha/retry.wav")
+            emit({
+                "type": "result",
+                "state": "retry",
+                "transcript": transcript or "...",
+                "score": 0,
+                "message": meta["default_retry_prompt"],
+                "message_en": "Sorry, I didn't catch that. Please say it again.",
+            })
             continue
 
         transcript = normalize_text(transcript)
-        if not transcript:
-            emit({"type": "state", "state": "idle"})
+        if not transcript or not is_valid_transcript(transcript):
+            play_reply(meta["default_retry_prompt"], "audio/ha/retry.wav")
+            emit({
+                "type": "result",
+                "state": "retry",
+                "transcript": transcript or "...",
+                "score": 0,
+                "message": meta["default_retry_prompt"],
+                "message_en": "Sorry, I didn't catch that. Please say it again.",
+            })
             continue
 
         if pending_confirm:
@@ -434,12 +499,14 @@ def voice_worker():
         save_speech_sample(audio, SAMPLE_RATE, transcript, cmd["id"] if cmd else None, score, source)
         print(f"[DEBUG] Cmd={transcript!r} | Best={cmd['id'] if cmd else None} ({score}, {match_type})")
         if not cmd or score < MID_CONFIDENCE:
+            play_reply(meta["default_retry_prompt"], "audio/ha/retry.wav")
             emit({
                 "type": "result",
                 "state": "retry",
                 "transcript": transcript,
                 "score": score,
                 "message": meta["default_retry_prompt"],
+                "message_en": "Sorry, I didn't catch that. Please say it again.",
             })
             continue
 
@@ -726,6 +793,12 @@ async def websocket_endpoint(ws: WebSocket):
             elif msg.get("action") == "cancel":
                 pending_confirm = None
                 await broadcast({"type": "state", "state": "idle"})
+            elif msg.get("action") == "set_language":
+                global active_language
+                req_lang = msg.get("language", "ha")
+                if req_lang in SUPPORTED_LANGUAGES or req_lang == "auto":
+                    active_language = req_lang
+                    await broadcast({"type": "language", "language": active_language})
             elif msg.get("action") == "help":
                 help_items = [
                     {

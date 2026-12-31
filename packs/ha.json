@@ -355,7 +355,7 @@
         "matsa kusa",
         "zoom in"
       ],
-      "action": { "type": "hotkey", "keys": ["ctrl", "plus"] },
+      "action": { "type": "zoom", "amount": 300 },
       "confirm_required": false,
       "reply_ha": "An faɗaɗa.",
       "reply_audio": "audio/ha/zoom_in.wav"
@@ -370,7 +370,7 @@
         "kankanta",
         "zoom out"
       ],
-      "action": { "type": "hotkey", "keys": ["ctrl", "minus"] },
+      "action": { "type": "zoom", "amount": -300 },
       "confirm_required": false,
       "reply_ha": "An rage girma.",
       "reply_audio": "audio/ha/zoom_out.wav"

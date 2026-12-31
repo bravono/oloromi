@@ -22,3 +22,90 @@
 {"timestamp": 1798708081771, "file": "sample_1798708081771.wav", "transcript": "buɗe blender", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
 {"timestamp": 1798708113034, "file": "sample_1798708113034.wav", "transcript": "bude shopping quɑs", "matched_id": "app.open_course_page", "score": 58.8235294117647, "source": "cloud"}
 {"timestamp": 1798708124609, "file": "sample_1798708124609.wav", "transcript": "愚", "matched_id": null, "score": 0, "source": "cloud"}
+{"timestamp": 1798708961506, "file": "sample_1798708961506.wav", "transcript": "bu de blender", "matched_id": "app.open_blender", "score": 88.0, "source": "cloud"}
+{"timestamp": 1798708986785, "file": "sample_1798708986785.wav", "transcript": "ɡi ʾsafin guas", "matched_id": "app.open_course_page", "score": 60.0, "source": "cloud"}
+{"timestamp": 1798708999342, "file": "sample_1798708999342.wav", "transcript": "ʻŋi", "matched_id": "media.play", "score": 20.0, "source": "cloud"}
+{"timestamp": 1798709008793, "file": "sample_1798709008793.wav", "transcript": "bude xa feng guas", "matched_id": "open_unreal", "score": 51.42857142857143, "source": "cloud"}
+{"timestamp": 1798709094091, "file": "sample_1798709094091.wav", "transcript": "ʻu dɛi ʻsaf ɪn ɒk ʻs", "matched_id": "system.cancel", "score": 42.42424242424242, "source": "cloud"}
+{"timestamp": 1798709101768, "file": "sample_1798709101768.wav", "transcript": "ʻu de shā feng quash", "matched_id": "app.open_course_page", "score": 38.888888888888886, "source": "cloud"}
+{"timestamp": 1798709108139, "file": "sample_1798709108139.wav", "transcript": "ʾbúti sākju", "matched_id": "media.mute", "score": 42.10526315789474, "source": "cloud"}
+{"timestamp": 1798710446903, "file": "sample_1798710446903.wav", "transcript": "buɗe buɗe blender", "matched_id": "app.open_blender", "score": 100.0, "source": "offline"}
+{"timestamp": 1798710468025, "file": "sample_1798710468025.wav", "transcript": "fara dada", "matched_id": "app.open_lesson", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798710556682, "file": "sample_1798710556682.wav", "transcript": "ɒræ dyrunó", "matched_id": "open_unreal", "score": 38.095238095238095, "source": "cloud"}
+{"timestamp": 1798710565444, "file": "sample_1798710565444.wav", "transcript": "ɡrængi gyrmæ", "matched_id": "view.zoom_out", "score": 54.54545454545455, "source": "cloud"}
+{"timestamp": 1798710577871, "file": "sample_1798710577871.wav", "transcript": "dɒrma", "matched_id": "open_edge", "score": 42.857142857142854, "source": "cloud"}
+{"timestamp": 1798710583288, "file": "sample_1798710583288.wav", "transcript": "kara virma", "matched_id": "view.zoom_in", "score": 90.0, "source": "cloud"}
+{"timestamp": 1798710595097, "file": "sample_1798710595097.wav", "transcript": "むしろ らん にとりつけよう ndem めんにあん じえの 作詞鞆け乳の者の 作詞釜出貨 アレンザー 盛りだして今見れば水面が加えることでできる 仙津さえ込んだできる 从津さえ込んだな害 順者の診へとどれば 現るかヘッチへの使用を溝けり ふじこすがする 止める 仙津さえ辞う 仙津さえ辞う にっつけらぶ なんだから大方あらいを着けよう もしろ 見ることだ しょっと一歯け 副 本物ずつたくさん っためてだし", "matched_id": "edit.undo", "score": 4.6511627906976685, "source": "cloud"}
+{"timestamp": 1798710597298, "file": "sample_1798710597298.wav", "transcript": "kara gelu no", "matched_id": "open_edge", "score": 57.142857142857146, "source": "cloud"}
+{"timestamp": 1798710615205, "file": "sample_1798710615205.wav", "transcript": "kara guruma", "matched_id": "view.zoom_in", "score": 85.71428571428571, "source": "cloud"}
+{"timestamp": 1798710626649, "file": "sample_1798710626649.wav", "transcript": "ʻrægit gudomā", "matched_id": "view.zoom_out", "score": 43.47826086956522, "source": "cloud"}
+{"timestamp": 1798710633430, "file": "sample_1798710633430.wav", "transcript": "ragi djirma", "matched_id": "view.zoom_out", "score": 76.19047619047619, "source": "cloud"}
+{"timestamp": 1798710647035, "file": "sample_1798710647035.wav", "transcript": "eɪ", "matched_id": "nav.next_step", "score": 22.22222222222223, "source": "cloud"}
+{"timestamp": 1798711837557, "file": "sample_1798711837557.wav", "transcript": "aji aiki", "matched_id": "file.save", "score": 88.88888888888889, "source": "cloud"}
+{"timestamp": 1798711865154, "file": "sample_1798711865154.wav", "transcript": "bara virðum að", "matched_id": "open_firefox", "score": 46.15384615384615, "source": "cloud"}
+{"timestamp": 1798711886787, "file": "sample_1798711886787.wav", "transcript": "kara dyrma", "matched_id": "view.zoom_in", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798711899477, "file": "sample_1798711899477.wav", "transcript": "kara girmar", "matched_id": "view.zoom_in", "score": 95.23809523809524, "source": "cloud"}
+{"timestamp": 1798711933815, "file": "sample_1798711933815.wav", "transcript": "ɑˈlaʊgi dɛrmā", "matched_id": "view.zoom_out", "score": 43.47826086956522, "source": "cloud"}
+{"timestamp": 1798711938628, "file": "sample_1798711938628.wav", "transcript": "ragi gönna", "matched_id": "view.zoom_out", "score": 60.0, "source": "cloud"}
+{"timestamp": 1798711976956, "file": "sample_1798711976956.wav", "transcript": "tada gyrma", "matched_id": "view.zoom_in", "score": 70.0, "source": "cloud"}
+{"timestamp": 1798711984718, "file": "sample_1798711984718.wav", "transcript": "零", "matched_id": null, "score": 0, "source": "cloud"}
+{"timestamp": 1798712093329, "file": "sample_1798712093329.wav", "transcript": "bude quads", "matched_id": "app.open_course_page", "score": 63.1578947368421, "source": "cloud"}
+{"timestamp": 1798712117838, "file": "sample_1798712117838.wav", "transcript": "jah samm", "matched_id": "view.scroll_up", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798712123482, "file": "sample_1798712123482.wav", "transcript": "ya a taza", "matched_id": "open_unity", "score": 52.63157894736842, "source": "cloud"}
+{"timestamp": 1798712129775, "file": "sample_1798712129775.wav", "transcript": "ja kassa", "matched_id": "view.scroll_down", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798712133839, "file": "sample_1798712133839.wav", "transcript": "ja kasar", "matched_id": "view.scroll_down", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798712151638, "file": "sample_1798712151638.wav", "transcript": "kara girmu", "matched_id": "view.zoom_in", "score": 90.0, "source": "cloud"}
+{"timestamp": 1798712425936, "file": "sample_1798712425936.wav", "transcript": "kara gyrma", "matched_id": "view.zoom_in", "score": 90.0, "source": "cloud"}
+{"timestamp": 1798712433066, "file": "sample_1798712433066.wav", "transcript": "ڈđagi girma", "matched_id": "view.zoom_out", "score": 76.19047619047619, "source": "cloud"}
+{"timestamp": 1798712458848, "file": "sample_1798712458848.wav", "transcript": "reggae gerima", "matched_id": "view.zoom_out", "score": 69.56521739130434, "source": "cloud"}
+{"timestamp": 1798712700483, "file": "sample_1798712700483.wav", "transcript": "kara gururma", "matched_id": "view.zoom_in", "score": 81.81818181818181, "source": "cloud"}
+{"timestamp": 1798712773007, "file": "sample_1798712773007.wav", "transcript": "tada girmā", "matched_id": "view.zoom_in", "score": 70.0, "source": "cloud"}
+{"timestamp": 1798712789052, "file": "sample_1798712789052.wav", "transcript": "カラ ゲルマー", "matched_id": "nav.next_step", "score": 14.285714285714292, "source": "cloud"}
+{"timestamp": 1798712794047, "file": "sample_1798712794047.wav", "transcript": "看吧 viro man", "matched_id": "open_firefox", "score": 43.47826086956522, "source": "cloud"}
+{"timestamp": 1798713123395, "file": "sample_1798713123395.wav", "transcript": "kala gyrma", "matched_id": "view.zoom_in", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798713142943, "file": "sample_1798713142943.wav", "transcript": "kara irma", "matched_id": "view.zoom_in", "score": 94.73684210526315, "source": "cloud"}
+{"timestamp": 1798713156831, "file": "sample_1798713156831.wav", "transcript": "lagi gerima", "matched_id": "view.zoom_out", "score": 66.66666666666666, "source": "cloud"}
+{"timestamp": 1798722048508, "file": "sample_1798722048508.wav", "transcript": "bérimah", "matched_id": "nav.prev_step", "score": 37.5, "source": "cloud"}
+{"timestamp": 1798722055954, "file": "sample_1798722055954.wav", "transcript": "kara give me my", "matched_id": "view.zoom_in", "score": 64.0, "source": "cloud"}
+{"timestamp": 1798722072487, "file": "sample_1798722072487.wav", "transcript": "tada give me my", "matched_id": "open_edge", "score": 61.53846153846154, "source": "cloud"}
+{"timestamp": 1798722081815, "file": "sample_1798722081815.wav", "transcript": "aaa", "matched_id": "view.scroll_up", "score": 60.0, "source": "cloud"}
+{"timestamp": 1798722097227, "file": "sample_1798722097227.wav", "transcript": "kara girmah", "matched_id": "view.zoom_in", "score": 95.23809523809524, "source": "cloud"}
+{"timestamp": 1798722191950, "file": "sample_1798722191950.wav", "transcript": "régi girmá", "matched_id": "view.zoom_out", "score": 70.0, "source": "cloud"}
+{"timestamp": 1798722225118, "file": "sample_1798722225118.wav", "transcript": "kādā gira ma en", "matched_id": "view.zoom_in", "score": 56.0, "source": "cloud"}
+{"timestamp": 1798722232482, "file": "sample_1798722232482.wav", "transcript": "kara giri ma", "matched_id": "view.zoom_in", "score": 90.9090909090909, "source": "cloud"}
+{"timestamp": 1798722404630, "file": "sample_1798722404630.wav", "transcript": "tada", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798722426573, "file": "sample_1798722426573.wav", "transcript": "ragi girm", "matched_id": "view.zoom_out", "score": 84.21052631578948, "source": "cloud"}
+{"timestamp": 1798722435990, "file": "sample_1798722435990.wav", "transcript": "ragi girmā", "matched_id": "view.zoom_out", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798722450687, "file": "sample_1798722450687.wav", "transcript": "ja samma", "matched_id": "view.scroll_up", "score": 93.33333333333333, "source": "cloud"}
+{"timestamp": 1798722457808, "file": "sample_1798722457808.wav", "transcript": "jaa kasa", "matched_id": "view.scroll_down", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798722987206, "file": "sample_1798722987206.wav", "transcript": "bouddé blender bouddé blender bouddé blender bouddé blender", "matched_id": "app.open_blender", "score": 76.92307692307692, "source": "cloud"}
+{"timestamp": 1798723348148, "file": "sample_1798723348148.wav", "transcript": "jāsama", "matched_id": "view.scroll_up", "score": 76.92307692307692, "source": "cloud"}
+{"timestamp": 1798723451290, "file": "sample_1798723451290.wav", "transcript": "bu đê blender tada bu e blender tada", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798723501428, "file": "sample_1798723501428.wav", "transcript": "ēe", "matched_id": "nav.next_step", "score": 22.22222222222223, "source": "cloud"}
+{"timestamp": 1798723545737, "file": "sample_1798723545737.wav", "transcript": "bude blender tada bude blender tada", "matched_id": "app.open_blender", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798723572811, "file": "sample_1798723572811.wav", "transcript": "da sama", "matched_id": "view.scroll_up", "score": 85.71428571428571, "source": "cloud"}
+{"timestamp": 1798723583060, "file": "sample_1798723583060.wav", "transcript": "ja kasa", "matched_id": "view.scroll_down", "score": 85.71428571428571, "source": "cloud"}
+{"timestamp": 1798723594973, "file": "sample_1798723594973.wav", "transcript": "aikki", "matched_id": "file.save", "score": 53.333333333333336, "source": "cloud"}
+{"timestamp": 1798723605443, "file": "sample_1798723605443.wav", "transcript": "aji aji aji", "matched_id": "file.save", "score": 46.15384615384615, "source": "cloud"}
+{"timestamp": 1798723616606, "file": "sample_1798723616606.wav", "transcript": "adjie aeke", "matched_id": "file.save", "score": 54.54545454545455, "source": "cloud"}
+{"timestamp": 1798723621112, "file": "sample_1798723621112.wav", "transcript": "ajiye ainki", "matched_id": "file.save", "score": 95.23809523809524, "source": "cloud"}
+{"timestamp": 1798723683357, "file": "sample_1798723683357.wav", "transcript": "good day blender", "matched_id": "app.open_blender", "score": 73.6842105263158, "source": "cloud"}
+{"timestamp": 1798723709215, "file": "sample_1798723709215.wav", "transcript": "ja sama", "matched_id": "view.scroll_up", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798723714219, "file": "sample_1798723714219.wav", "transcript": "ya sama", "matched_id": "view.scroll_up", "score": 85.71428571428571, "source": "cloud"}
+{"timestamp": 1798723719584, "file": "sample_1798723719584.wav", "transcript": "jaa kasa", "matched_id": "view.scroll_down", "score": 80.0, "source": "cloud"}
+{"timestamp": 1798723726407, "file": "sample_1798723726407.wav", "transcript": "adiye aiki", "matched_id": "file.save", "score": 90.0, "source": "cloud"}
+{"timestamp": 1798723746811, "file": "sample_1798723746811.wav", "transcript": "b d y kwa su", "matched_id": "app.open_course_page", "score": 57.142857142857146, "source": "cloud"}
+{"timestamp": 1798723771953, "file": "sample_1798723771953.wav", "transcript": "ja sama", "matched_id": "view.scroll_up", "score": 100.0, "source": "cloud"}
+{"timestamp": 1798723782652, "file": "sample_1798723782652.wav", "transcript": "kara gerir ma", "matched_id": "view.zoom_in", "score": 86.95652173913044, "source": "cloud"}
+{"timestamp": 1798723794682, "file": "sample_1798723794682.wav", "transcript": "ger", "matched_id": "open_edge", "score": 50.0, "source": "cloud"}
+{"timestamp": 1798723797535, "file": "sample_1798723797535.wav", "transcript": "vagil gerir maður", "matched_id": "view.zoom_out", "score": 59.25925925925926, "source": "cloud"}
+{"timestamp": 1798723810494, "file": "sample_1798723810494.wav", "transcript": "æg g rmā", "matched_id": "view.zoom_out", "score": 55.55555555555556, "source": "cloud"}
+{"timestamp": 1798724015955, "file": "sample_1798724015955.wav", "transcript": "bu e blender", "matched_id": "app.open_blender", "score": 91.66666666666667, "source": "cloud"}
+{"timestamp": 1798724027903, "file": "sample_1798724027903.wav", "transcript": "ya sam", "matched_id": "view.scroll_up", "score": 61.53846153846154, "source": "cloud"}
+{"timestamp": 1798724035287, "file": "sample_1798724035287.wav", "transcript": "ja samma", "matched_id": "view.scroll_up", "score": 93.33333333333333, "source": "cloud"}
+{"timestamp": 1798724092358, "file": "sample_1798724092358.wav", "transcript": "uh", "matched_id": "open_chrome", "score": 30.769230769230774, "source": "offline"}
+{"timestamp": 1798724144486, "file": "sample_1798724144486.wav", "transcript": "bu e blender", "matched_id": "app.open_blender", "score": 91.66666666666667, "source": "offline"}
+{"timestamp": 1798724194834, "file": "sample_1798724194834.wav", "transcript": "samma", "matched_id": "view.scroll_up", "score": 66.66666666666666, "source": "offline"}
+{"timestamp": 1798724204194, "file": "sample_1798724204194.wav", "transcript": "d ls mm m", "matched_id": "system.help", "score": 41.666666666666664, "source": "offline"}
+{"timestamp": 1798724229388, "file": "sample_1798724229388.wav", "transcript": "bu e blender", "matched_id": "app.open_blender", "score": 91.66666666666667, "source": "offline"}
+{"timestamp": 1798724310407, "file": "sample_1798724310407.wav", "transcript": "ƚ", "matched_id": null, "score": 0, "source": "offline"}

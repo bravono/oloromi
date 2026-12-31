@@ -25,10 +25,31 @@ interface WsEvent {
   language?: string;
 }
 
+const glassPanel: React.CSSProperties = {
+  background: "linear-gradient(135deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0.04) 100%)",
+  backdropFilter: "blur(24px) saturate(160%)",
+  WebkitBackdropFilter: "blur(24px) saturate(160%)",
+  border: "1px solid rgba(255,255,255,0.18)",
+  boxShadow: "0 24px 60px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.22)",
+};
+
+const glassPill: React.CSSProperties = {
+  background: "rgba(255,255,255,0.08)",
+  backdropFilter: "blur(12px)",
+  WebkitBackdropFilter: "blur(12px)",
+  border: "1px solid rgba(255,255,255,0.16)",
+  color: "#f1f5f9",
+  borderRadius: 999,
+  fontSize: 11,
+  fontWeight: 600,
+  cursor: "pointer",
+  transition: "all 160ms ease",
+};
+
 export default function App() {
   const [status, setStatus] = useState<Status>("idle");
   const [level, setLevel] = useState(0);
-  const [transcript, setTranscript] = useState("Hold Right Ctrl & speak Hausa...");
+  const [transcript, setTranscript] = useState("Hold Right Ctrl & speak...");
   const [matched, setMatched] = useState<string | null>(null);
   const [matchType, setMatchType] = useState<"fuzzy" | "ai">("fuzzy");
   const [score, setScore] = useState<number>(0);
@@ -38,6 +59,7 @@ export default function App() {
   const [instructionsEn, setInstructionsEn] = useState<string>("");
   const [helpCommands, setHelpCommands] = useState<HelpCommand[]>([]);
   const [lang, setLang] = useState<Lang>("ha");
+  const [speechLang, setSpeechLang] = useState<string>("ha");
   const [showAuth, setShowAuth] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup">("login");
   const [authEnv, setAuthEnv] = useState<"prod" | "dev">("prod");
@@ -66,6 +88,8 @@ export default function App() {
       const data: WsEvent = JSON.parse(event.data);
       if (data.type === "level" && typeof data.value === "number") {
         setLevel(data.value);
+      } else if (data.type === "language" && data.language) {
+        setSpeechLang(data.language);
       } else if (data.type === "state" && data.state) {
         setStatus(data.state);
         if (data.state === "idle") setLevel(0);
@@ -86,6 +110,11 @@ export default function App() {
 
     return () => ws.close();
   }, []);
+
+  const handleSpeechLangChange = (newLang: string) => {
+    setSpeechLang(newLang);
+    wsRef.current?.send(JSON.stringify({ action: "set_language", language: newLang }));
+  };
 
   const sendAction = (action: "confirm" | "cancel" | "help") => {
     wsRef.current?.send(JSON.stringify({ action }));
@@ -127,15 +156,18 @@ export default function App() {
   };
 
   const badgeColor: Record<Status, string> = {
-    idle: "#64748b",
-    listening: "#16a34a",
-    processing: "#eab308",
-    executed: "#008751",
-    confirm: "#f59e0b",
-    retry: "#ef4444",
-    error: "#dc2626",
-    help: "#3b82f6",
+    idle: "rgba(148,163,184,0.28)",
+    listening: "rgba(34,197,94,0.38)",
+    processing: "rgba(234,179,8,0.38)",
+    executed: "rgba(16,185,129,0.42)",
+    confirm: "rgba(245,158,11,0.42)",
+    retry: "rgba(239,68,68,0.42)",
+    error: "rgba(220,38,38,0.45)",
+    help: "rgba(59,130,246,0.42)",
   };
+
+  const langCode = speechLang.toUpperCase();
+  const langToggleLabel = lang === "ha" ? `${langCode} -> EN` : `EN -> ${langCode}`;
 
   return (
     <div style={{
@@ -143,88 +175,94 @@ export default function App() {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
-      background: "#0f172a",
-      fontFamily: "system-ui, -apple-system, sans-serif",
+      background: "radial-gradient(circle at 18% 20%, #1e3a8a 0%, #0f172a 45%, #020617 100%)",
+      fontFamily: "'Inter', system-ui, -apple-system, sans-serif",
       color: "#f8fafc",
-      padding: 16,
+      padding: 20,
     }}>
       <div style={{
-        background: "#1e293b",
-        border: "1px solid #334155",
-        borderRadius: 16,
-        padding: 20,
-        boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
+        ...glassPanel,
+        width: 420,
+        borderRadius: 24,
+        padding: 22,
+        display: "flex",
+        flexDirection: "column",
+        gap: 14,
       }}>
-        {/* Header */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+        {/* Top Bar: Brand + Status */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <div style={{ fontWeight: 700, fontSize: 18 }}>Oloromi</div>
-            <div style={{ fontSize: 12, color: "#94a3b8" }}>Hausa Pack • Oní ọ̀rọ̀ mi</div>
+            <div style={{ fontWeight: 700, fontSize: 19, letterSpacing: "-0.02em" }}>Oloromi</div>
+            <div style={{ fontSize: 12, color: "rgba(226,232,240,0.68)" }}>Oní ọ̀rọ̀ mi • Voice Control</div>
           </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <button
-              type="button"
-              onClick={() => (authUser ? handleLogout() : setShowAuth((v) => !v))}
-              title={authUser ? `Signed in as ${authUser} (click to sign out)` : "Sign in or Sign up"}
-              style={{
-                padding: "4px 8px",
-                borderRadius: 999,
-                border: "1px solid #475569",
-                background: authUser ? "#065f46" : "#0f172a",
-                color: "#e2e8f0",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {authUser ? "Sign Out" : "Sign In"}
-            </button>
-            <button
-              type="button"
-              onClick={() => sendAction("help")}
-              title="Show available commands"
-              style={{
-                padding: "4px 8px",
-                borderRadius: 999,
-                border: "1px solid #475569",
-                background: status === "help" ? "#1d4ed8" : "#0f172a",
-                color: "#e2e8f0",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              Help ?
-            </button>
-            <button
-              type="button"
-              onClick={() => setLang((prev) => (prev === "ha" ? "en" : "ha"))}
-              title="Switch language"
-              style={{
-                padding: "4px 8px",
-                borderRadius: 999,
-                border: "1px solid #475569",
-                background: "#0f172a",
-                color: "#e2e8f0",
-                fontSize: 11,
-                fontWeight: 600,
-                cursor: "pointer",
-              }}
-            >
-              {lang === "ha" ? "HA -> EN" : "EN -> HA"}
-            </button>
-            <span style={{
-              padding: "4px 10px",
-              borderRadius: 999,
-              fontSize: 11,
-              fontWeight: 600,
-              textTransform: "uppercase",
-              background: badgeColor[status],
-              color: "#fff",
-            }}>
-              {status}
-            </span>
-          </div>
+          <span style={{
+            padding: "5px 12px",
+            borderRadius: 999,
+            fontSize: 11,
+            fontWeight: 700,
+            letterSpacing: "0.04em",
+            textTransform: "uppercase",
+            background: badgeColor[status],
+            border: "1px solid rgba(255,255,255,0.2)",
+            color: "#fff",
+          }}>
+            {status}
+          </span>
+        </div>
+
+        {/* Control Strip */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <select
+            value={speechLang}
+            onChange={(e) => handleSpeechLangChange(e.target.value)}
+            title="Speech recognition language"
+            style={{
+              ...glassPill,
+              padding: "5px 10px",
+              background: "rgba(15,23,42,0.55)",
+            }}
+          >
+            <option value="ha">Hausa</option>
+            <option value="yo">Yoruba</option>
+            <option value="ig">Igbo</option>
+            <option value="auto">Auto</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setLang((prev) => (prev === "ha" ? "en" : "ha"))}
+            title="Switch display language"
+            style={{ ...glassPill, padding: "5px 10px" }}
+          >
+            {langToggleLabel}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => sendAction("help")}
+            title="Show available commands"
+            style={{
+              ...glassPill,
+              padding: "5px 10px",
+              background: status === "help" ? "rgba(59,130,246,0.45)" : "rgba(255,255,255,0.08)",
+            }}
+          >
+            ? Help
+          </button>
+
+          <button
+            type="button"
+            onClick={() => (authUser ? handleLogout() : setShowAuth((v) => !v))}
+            title={authUser ? `Signed in as ${authUser} (click to sign out)` : "Sign in or Sign up"}
+            style={{
+              ...glassPill,
+              marginLeft: "auto",
+              padding: "5px 12px",
+              background: authUser ? "rgba(16,185,129,0.35)" : "rgba(255,255,255,0.08)",
+            }}
+          >
+            {authUser ? "Sign Out" : "Sign In"}
+          </button>
         </div>
 
         {/* Auth Panel */}
@@ -232,11 +270,10 @@ export default function App() {
           <form
             onSubmit={handleAuthSubmit}
             style={{
-              background: "#0f172a",
-              border: "1px solid #334155",
-              borderRadius: 10,
-              padding: 12,
-              marginBottom: 14,
+              background: "rgba(15,23,42,0.55)",
+              border: "1px solid rgba(255,255,255,0.14)",
+              borderRadius: 16,
+              padding: 14,
               display: "flex",
               flexDirection: "column",
               gap: 8,
@@ -248,14 +285,9 @@ export default function App() {
                   type="button"
                   onClick={() => setAuthMode("login")}
                   style={{
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    border: "none",
-                    background: authMode === "login" ? "#2563eb" : "#1e293b",
-                    color: "#f8fafc",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
+                    ...glassPill,
+                    padding: "4px 10px",
+                    background: authMode === "login" ? "rgba(59,130,246,0.5)" : "transparent",
                   }}
                 >
                   Sign In
@@ -264,14 +296,9 @@ export default function App() {
                   type="button"
                   onClick={() => setAuthMode("signup")}
                   style={{
-                    padding: "3px 8px",
-                    borderRadius: 6,
-                    border: "none",
-                    background: authMode === "signup" ? "#2563eb" : "#1e293b",
-                    color: "#f8fafc",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    cursor: "pointer",
+                    ...glassPill,
+                    padding: "4px 10px",
+                    background: authMode === "signup" ? "rgba(59,130,246,0.5)" : "transparent",
                   }}
                 >
                   Sign Up
@@ -281,12 +308,9 @@ export default function App() {
                 value={authEnv}
                 onChange={(e) => setAuthEnv(e.target.value as "prod" | "dev")}
                 style={{
-                  background: "#1e293b",
-                  color: "#e2e8f0",
-                  border: "1px solid #475569",
-                  borderRadius: 6,
-                  padding: "2px 6px",
-                  fontSize: 11,
+                  ...glassPill,
+                  padding: "3px 8px",
+                  background: "rgba(15,23,42,0.7)",
                 }}
               >
                 <option value="prod">Prod</option>
@@ -301,10 +325,10 @@ export default function App() {
                 onChange={(e) => setAuthName(e.target.value)}
                 required
                 style={{
-                  padding: "6px 8px",
-                  borderRadius: 6,
-                  border: "1px solid #334155",
-                  background: "#1e293b",
+                  padding: "8px 10px",
+                  borderRadius: 10,
+                  border: "1px solid rgba(255,255,255,0.14)",
+                  background: "rgba(255,255,255,0.06)",
                   color: "#f8fafc",
                   fontSize: 12,
                 }}
@@ -317,10 +341,10 @@ export default function App() {
               onChange={(e) => setAuthEmail(e.target.value)}
               required
               style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #334155",
-                background: "#1e293b",
+                padding: "8px 10px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.14)",
+                background: "rgba(255,255,255,0.06)",
                 color: "#f8fafc",
                 fontSize: 12,
               }}
@@ -332,10 +356,10 @@ export default function App() {
               onChange={(e) => setAuthPassword(e.target.value)}
               required
               style={{
-                padding: "6px 8px",
-                borderRadius: 6,
-                border: "1px solid #334155",
-                background: "#1e293b",
+                padding: "8px 10px",
+                borderRadius: 10,
+                border: "1px solid rgba(255,255,255,0.14)",
+                background: "rgba(255,255,255,0.06)",
                 color: "#f8fafc",
                 fontSize: 12,
               }}
@@ -345,10 +369,10 @@ export default function App() {
               type="submit"
               disabled={authBusy}
               style={{
-                padding: "7px 10px",
-                borderRadius: 6,
+                padding: "8px 12px",
+                borderRadius: 10,
                 border: "none",
-                background: "#008751",
+                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                 color: "#fff",
                 fontSize: 12,
                 fontWeight: 600,
@@ -362,47 +386,50 @@ export default function App() {
 
         {/* Live Audio Bar */}
         <div style={{
-          height: 8,
-          background: "#0f172a",
+          height: 6,
+          background: "rgba(255,255,255,0.08)",
           borderRadius: 999,
           overflow: "hidden",
-          marginBottom: 16,
         }}>
           <div style={{
             height: "100%",
             width: `${status === "listening" ? Math.max(8, level * 100) : 0}%`,
-            background: "#22c55e",
+            background: "linear-gradient(90deg, #4ade80, #22d3ee)",
             transition: "width 60ms linear",
           }} />
         </div>
 
-        {/* Transcript */}
+        {/* Transcript Card */}
         <div style={{
-          background: "#0f172a",
-          borderRadius: 10,
-          padding: 12,
-          marginBottom: 12,
-          minHeight: 48,
+          background: "rgba(15,23,42,0.45)",
+          border: "1px solid rgba(255,255,255,0.1)",
+          borderRadius: 16,
+          padding: 14,
+          minHeight: 54,
         }}>
-          <div style={{ fontSize: 11, color: "#64748b", marginBottom: 4 }}>HEARD</div>
-          <div style={{ fontSize: 15, fontWeight: 500 }}>{transcript}</div>
+          <div style={{ fontSize: 10, letterSpacing: "0.08em", color: "rgba(148,163,184,0.8)", marginBottom: 4 }}>
+            HEARD
+          </div>
+          <div style={{ fontSize: 15, fontWeight: 500, lineHeight: 1.4 }}>{transcript}</div>
         </div>
 
         {/* Confidence & Match */}
         {matched && (
-          <div style={{ marginBottom: 12 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 4 }}>
-              <span style={{ color: "#cbd5e1" }}>
+          <div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
+              <span style={{ color: "#e2e8f0" }}>
                 {matchType === "ai" ? "AI Match: " : "Match: "}
                 <strong>{matched}</strong>
               </span>
-              <span style={{ color: score >= 78 ? "#4ade80" : "#fbbf24" }}>{Math.round(score)}%</span>
+              <span style={{ color: score >= 78 ? "#4ade80" : "#fbbf24", fontWeight: 600 }}>
+                {Math.round(score)}%
+              </span>
             </div>
-            <div style={{ height: 6, background: "#0f172a", borderRadius: 999, overflow: "hidden" }}>
+            <div style={{ height: 6, background: "rgba(255,255,255,0.08)", borderRadius: 999, overflow: "hidden" }}>
               <div style={{
                 height: "100%",
                 width: `${score}%`,
-                background: score >= 78 ? "#22c55e" : "#f59e0b",
+                background: score >= 78 ? "linear-gradient(90deg, #22c55e, #4ade80)" : "#f59e0b",
                 transition: "width 200ms ease",
               }} />
             </div>
@@ -414,7 +441,7 @@ export default function App() {
           <div style={{
             fontSize: 13,
             color: status === "error" ? "#fca5a5" : "#e2e8f0",
-            marginBottom: status === "confirm" || (status === "error" && (instructionsHa || instructionsEn)) ? 12 : 0,
+            lineHeight: 1.45,
           }}>
             {lang === "en" && messageEn ? messageEn : message}
           </div>
@@ -423,9 +450,9 @@ export default function App() {
         {/* App Not Found Instructions */}
         {status === "error" && (instructionsHa || instructionsEn) && (
           <div style={{
-            background: "#450a0a",
-            border: "1px solid #991b1b",
-            borderRadius: 10,
+            background: "rgba(127,29,29,0.45)",
+            border: "1px solid rgba(248,113,113,0.35)",
+            borderRadius: 14,
             padding: 12,
             fontSize: 12,
             color: "#fecaca",
@@ -439,11 +466,10 @@ export default function App() {
         {/* Help Command List */}
         {status === "help" && helpCommands.length > 0 && (
           <div style={{
-            background: "#0f172a",
-            border: "1px solid #334155",
-            borderRadius: 10,
-            padding: 10,
-            marginTop: 10,
+            background: "rgba(15,23,42,0.5)",
+            border: "1px solid rgba(255,255,255,0.12)",
+            borderRadius: 14,
+            padding: 12,
             maxHeight: 220,
             overflowY: "auto",
             display: "flex",
@@ -451,9 +477,9 @@ export default function App() {
             gap: 8,
           }}>
             {helpCommands.map((c) => (
-              <div key={c.id} style={{ fontSize: 12, borderBottom: "1px solid #1e293b", paddingBottom: 6 }}>
+              <div key={c.id} style={{ fontSize: 12, borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: 6 }}>
                 <div style={{ fontWeight: 600, color: "#93c5fd" }}>{c.label}</div>
-                <div style={{ color: "#94a3b8", marginTop: 2 }}>
+                <div style={{ color: "rgba(203,213,225,0.75)", marginTop: 2 }}>
                   {c.phrases.map((p) => `"${p}"`).join(" • ")}
                 </div>
               </div>
@@ -468,10 +494,10 @@ export default function App() {
               onClick={() => sendAction("confirm")}
               style={{
                 flex: 1,
-                padding: "8px 12px",
-                borderRadius: 8,
+                padding: "9px 14px",
+                borderRadius: 12,
                 border: "none",
-                background: "#008751",
+                background: "linear-gradient(135deg, #10b981 0%, #059669 100%)",
                 color: "#fff",
                 fontWeight: 600,
                 cursor: "pointer",
@@ -483,10 +509,10 @@ export default function App() {
               onClick={() => sendAction("cancel")}
               style={{
                 flex: 1,
-                padding: "8px 12px",
-                borderRadius: 8,
-                border: "1px solid #475569",
-                background: "transparent",
+                padding: "9px 14px",
+                borderRadius: 12,
+                border: "1px solid rgba(255,255,255,0.18)",
+                background: "rgba(255,255,255,0.06)",
                 color: "#e2e8f0",
                 fontWeight: 600,
                 cursor: "pointer",
