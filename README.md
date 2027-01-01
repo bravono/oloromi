@@ -16,7 +16,7 @@ It is part of one connected mission at Bravework Studio: making technology learn
 
 ## Current status
 
-Early proof, honestly stated. As of December 2026, OloroMi can launch Blender with a voice command. That is one working command, not a finished product.
+Version one completed on 29 December 2026.
 
 Hausa is the first language pack, built straight for Bravework Academy learners in Katsina. Yoruba and Igbo packs follow on the same engine. Each language is a pack of phrases, not a new product.
 
@@ -99,7 +99,7 @@ Native speakers are the experts here. Phrase wording, politeness and pronunciati
 
 OloroMi is built by Ahbideen Yusuf at Bravework Studio, Katsina, Nigeria, a registered creative and technology studio operating since 2023. Bravework Academy trains learners across Nigeria in 3D, game development, web, mobile, design and AI.
 
-License to be confirmed before public release.
+Licensed under the Apache License 2.0.
 
 ## Running Tests
 
